@@ -37,7 +37,8 @@ Make sure the team goes through this checklist 15 minutes before each game.
 - Latest tested code is deployed (no untested changes since last game).
 - Quick function test: drive all directions, intake, catapult, flower arm.
 - Odometry/Pinpoint telemetry reads correctly and resets at the start pose.
-- Correct Auto OpMode selected for alliance color and start position.
+- Correct Auto OpMode selected for alliance color and start position (table in LIMELIGHT.md section 7). In INIT, telemetry shows the correct `Alliance` (from AprilTags) and `Start check ... OK for this route`.
+- Limelight: USB cable strain-relieved, lens clean, mount tight (tilt unchanged), green LED on.
 - Robot placed exactly on start position/orientation and preload loaded.
 - Robot fits in the starting size limit with all mechanisms stowed.
 - Correct alliance-color robot signs / team number displayed.
@@ -64,6 +65,7 @@ Make sure the team goes through this checklist right after each game.
 - Clean wheels, intake and hopper of debris.
 - If a disconnect or fault occurred, save the Robot Controller logs before restarting.
 - Log any code/tuning changes needed (do not deploy untested code).
+- Note whether vision aim/UP-DOWN behaved correctly (e.g. any launch skipped, any wrong lightbar colour).
 - Check next match number, time, alliance color and partner.
 - Return tools, spare parts and game elements to the pit box.
 

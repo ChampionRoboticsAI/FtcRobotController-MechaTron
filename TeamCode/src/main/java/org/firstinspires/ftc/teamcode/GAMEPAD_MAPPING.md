@@ -20,6 +20,10 @@ All controls are on **gamepad1**, a PlayStation DualSense (wired). Gamepad2 is n
 | Cross (press) | `a` | Flower arms one stage **out** (UP → BLOCK (60°) → FLAT) |
 | Circle (press) | `b` | Flower arms one stage **in** (FLAT → BLOCK → UP) |
 | Create (hold) + Square / Cross / Triangle / Circle | `back` + `x/a/y/b` | Motor test |
+| D-pad up (hold) | `dpad_up` | Limelight: drive to the FRONT shot spot of our UP CELL |
+| D-pad left / right (hold) | `dpad_left/right` | Limelight: drive to the 40° LEFT / RIGHT shot spot |
+| Triangle (hold) | `y` | Limelight: aim only (turn to face the UP CELL) |
+| D-pad left / right (INIT only) | `dpad_left/right` | Set alliance RED / BLUE |
 
 ## Driving
 
@@ -79,6 +83,34 @@ The arms have three stages, measured outward from vertical:
 - Both arms move to **UP** when TeleOp starts.
 - Servo positions are set in `subsystems/FlowerArms.java`. Use the **BioBuzz: Flower Arm Calibration** OpMode to find each arm's UP position.
 
+## Limelight Auto-Align
+
+Setup, calibration and strategy are in [LIMELIGHT.md](LIMELIGHT.md). Auto-align always targets **our alliance's UP CELL**.
+
+| Input | Action |
+|---|---|
+| INIT: D-pad left / right | Alliance **RED** / **BLUE**. Autonomous sets it automatically; check the `Alliance` line before START. |
+| D-pad up (hold) | Drive to the shot spot straight in front of the UP CELL, at `ShotTarget.SHOT_DISTANCE_IN`, facing it |
+| D-pad left (hold) | Same, from 40° to the CELL's **left** (needs 2+ tags in view) |
+| D-pad right (hold) | Same, from 40° to the CELL's **right** |
+| Triangle (hold) | **Aim only**: turns to face the UP CELL; the left stick still drives and strafes |
+
+- Release the button to get normal stick driving back. If the UP CELL is not in view, the sticks drive normally while you hold it.
+- Auto-align ignores slow mode (it limits its own speed, `HiveAligner.MAX_DRIVE_POWER`).
+- Ignored in motor test mode.
+- Outer (safer) side: RED AUDIENCE and BLUE SCORING = D-pad **left**; RED SCORING and BLUE AUDIENCE = D-pad **right**.
+
+### Lightbar and rumble (gamepad1)
+
+| Feedback | Meaning |
+|---|---|
+| **Green** | In the shot window (right distance, pointed at the UP CELL): launch with R1 |
+| **Red / Blue** (our colour) | Our UP CELL is in view |
+| **Purple** | Only our DOWN CELL is in view: **do not shoot**, go round to the other side |
+| **White** | No HIVE tags in view |
+| Short rumble | Just entered the shot window |
+| Double rumble | Our HIVE just TIPPED: the UP CELL switched sides |
+
 ## Motor Test Mode
 
 Hold **Create** and lift the robot so the wheels are off the ground.
@@ -102,6 +134,9 @@ Hold **Create** and lift the robot so the wheels are off the ground.
 - **Intake**: intake power (negative = out)
 - **Catapult**: `IDLE`, `UP` (launching), `DOWN`, or `HOLD`, with power
 - **Flower Arms**: `UP`, `BLOCK` or `FLAT`, with angle and both servo positions
+- **Align**: auto-align mode and how far it still has to move/turn
+- **Target**: our UP CELL in view, its distance (and the shot distance wanted), aim and side angle; `SHOOT` when in the window
+- **Vision**: alliance, which side our UP CELL is on and when it was last seen, TIPS seen, CELLS in view (`RA^49` = RED AUDIENCE, UP, 49 in.)
 
 ## Tuning Values
 
@@ -125,4 +160,4 @@ Flower arm positions are in `subsystems/FlowerArms.java`:
 
 ## Free Buttons
 
-Not yet mapped on gamepad1: **Square**, **Triangle**, **D-pad**, **Options**, **R3**, and the touchpad.
+Not yet mapped on gamepad1: **Square**, **D-pad down**, **Options**, **R3**, and the touchpad.

@@ -30,6 +30,29 @@ Here are the steps for the scenario 3 autonomous game plan:
 
 In every scenario, "launch, then pull down" is one call, `launchCatapult()`. It runs the catapult's timed sequence (launch, pull down, hold) and waits until the arm is back down before the next step starts.
 
+## Limelight (vision) changes
+
+Details, calibration and strategy are in [LIMELIGHT.md](LIMELIGHT.md). With no Limelight connected, every scenario behaves exactly as written above.
+
+- **INIT**: the camera reads the CELL straight ahead and sets the **alliance**. Override with D-pad left = RED / right = BLUE, and D-pad down = back to the camera. It also checks the robot faces the CELL the route expects (`Start check ... OK for this route`). The alliance carries over to TeleOp.
+- **Launches** use `launchAtCell(cell, angle)`: look, aim with the Limelight at `ShotTarget.SHOT_DISTANCE_IN`, then launch. If the CELL is **DOWN** the launch is skipped (no wasted POLLEN, no G417.C).
+- **Scenario 1**, step 1: `launchAtCell(startCell, 0)`.
+- **Scenario 2**, step 1: still waits `START_DELAY_SECONDS`. If the CELL in front was DOWN at START and turns UP (the partner TIPPED the HIVE), it launches right away. It waits up to `MAX_EXTRA_WAIT_SECONDS` more, then keeps the POLLEN if the CELL is still DOWN.
+- **Scenario 3**, step 7: if the far CELL is UP (the preload TIPPED the HIVE), it aims and launches there. If the far CELL is DOWN and `autoSeconds() <= REROUTE_DEADLINE_SECONDS`, it follows `Scenario3Path.returnToStart()`, launches at the start CELL, then parks with Scenario 1's Path1 if `autoSeconds() <= PARK_DEADLINE_SECONDS`. Otherwise it keeps the POLLEN and runs Path3. **Test `returnToStart()` at low speed (`RETURN_SPEED = 20`) before using it in a match.**
+
+### Which OpMode for which start (the field is rotated 180° between alliances)
+
+| Start side (agree with your partner) | RED | BLUE |
+|---|---|---|
+| AUDIENCE side (back on the audience wall) | Scenario 1 or 3 | Scenario 2 |
+| SCORING side (back on the far wall) | Scenario 2 | Scenario 1 or 3 |
+
+All paths are drawn for **RED** in the Visualizer (audience wall y = 0, red alliance wall x = 0). BLUE uses the same OpModes with the robot placed at the spot rotated 180° about the field centre (x → 144 − x, y → 144 − y, heading + 180°); no code change is needed.
+
+Scenario 1/3: centre 58.5 in. from your own alliance wall, facing your UP CELL. Scenario 2: centre 59 in. from your own alliance wall, facing your DOWN CELL.
+
+The **Mirrored** OpModes flip the paths across x = 72 (a mirror), but the BIOBUZZ field is rotationally symmetric. Their routes therefore end outside the correct LOADING ZONE (no AUTO PARK), and Mirrored Scenario 1 starts facing a DOWN CELL. They are kept unchanged; prefer the table above.
+
 ## Implementation
 
 | Driver Station name | File | Use |
@@ -43,13 +66,13 @@ In every scenario, "launch, then pull down" is one call, `launchCatapult()`. It 
 
 All of them pre-select **BioBuzz: TeleOp** for the driver period. Enable the 30 s AUTO timer on the Driver Station.
 
-**Start positions** (all facing 90°; the INIT telemetry shows the pose the robot thinks it is at):
+**Start positions** (RED, Visualizer coordinates; the INIT telemetry shows the pose the robot thinks it is at). For BLUE, place the robot at the rotated spot in the last column:
 
-| Scenario | Start | Mirrored start |
-|---|---|---|
-| Scenario 1 | x 58.5, y 9.2 | x 85.5, y 9.2 |
-| Scenario 2 | x 83, y 9.2 | x 61, y 9.2 |
-| Scenario 3 | x 58.5, y 9.2 | x 85.5, y 9.2 |
+| Scenario | Start (RED) | Mirrored start | BLUE (same OpMode, rotated 180°) |
+|---|---|---|---|
+| Scenario 1 | x 58.5, y 9.2, facing 90° | x 85.5, y 9.2, facing 90° | x 85.5, y 134.8, facing 270° |
+| Scenario 2 | x 59.1, y 134.8, facing −90° | x 84.9, y 134.8, facing 270° | x 84.9, y 9.2, facing 90° |
+| Scenario 3 | x 58.5, y 9.2, facing 90° | x 85.5, y 9.2, facing 90° | x 85.5, y 134.8, facing 270° |
 
 **Flower arms:** the arms stay limp during INIT. At START they are powered to UP (straight up), the same as TeleOp, so every later stage change moves from a known position.
 
@@ -79,7 +102,7 @@ The paths are in Pedro Visualizer field coordinates (inches on the 144 x 144 fie
 With the current timing, one launch takes about 1.4 s (`LAUNCH_SECONDS` 0.6 + `PULL_DOWN_SECONDS` 0.8) and the hood pop takes 5 s.
 
 - **Scenario 1:** launch and hood pop take about 6.5 s, leaving about 23 s for Path1 (about 105 in). Plenty of time.
-- **Scenario 2:** the 10 s start delay (`START_DELAY_SECONDS`), launch and hood pop take about 16.5 s, leaving about 13 s for Path1 (about 55 in). Enough time, but shorten the delay if Path1 starts running out of time.
+- **Scenario 2:** the 10 s start delay (`START_DELAY_SECONDS`), launch and hood pop take about 16.5 s, leaving about 13 s for Path1 (about 70 in, far wall to the red LOADING ZONE). Enough time, but shorten the delay if Path1 starts running out of time.
 - **Scenario 3:** the mechanism steps take about 9 s (launch, hood pop, two arm moves of 0.5 s, second launch), leaving about 21 s for the three paths (about 230 in of curved driving). This is tight.
 
 If the robot runs out of time, the routine stops itself at 29.5 s (no powered movement into the TeleOp transition, rule G403). The quickest saving is the 5 s hood pop: overlap it with the first launch, or shorten it.

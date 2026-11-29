@@ -13,6 +13,11 @@ import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.Catapult;
 import org.firstinspires.ftc.teamcode.subsystems.FlowerArms;
+import org.firstinspires.ftc.teamcode.vision.Alliance;
+import org.firstinspires.ftc.teamcode.vision.CellSighting;
+import org.firstinspires.ftc.teamcode.vision.HiveCell;
+import org.firstinspires.ftc.teamcode.vision.HiveVision;
+import org.firstinspires.ftc.teamcode.vision.ShotTarget;
 
 import java.util.function.BooleanSupplier;
 
@@ -39,6 +44,12 @@ import java.util.function.BooleanSupplier;
  * Alliance mirroring: override {@link #mirrored()} to return true and every left/right strafe and
  * turn is swapped, so the same routine can run from the opposite side of the field.
  *
+ * Limelight (LIMELIGHT.md): during INIT the camera reads the CELL in front of the robot to find the
+ * alliance (D-pad left = RED / right = BLUE overrides it) and checks the robot is placed where this
+ * route expects. Routines can then use {@link #lookAt}, {@link #aimAt} and {@link #launchAtCell} to only
+ * LAUNCH into an UP CELL, lined up at the calibrated shot distance. Without a Limelight they fall back to
+ * the plain behaviour (launch where the robot is).
+ *
  * Rules this class enforces (BIOBUZZ Competition Manual):
  *   G304.H - nothing moves during INIT (Robot and Follower are only created, never powered).
  *   G403   - no powered movement after AUTO: all steps are skipped and everything is stopped at
@@ -63,13 +74,33 @@ public abstract class BioBuzzAutoBase extends LinearOpMode {
     /** Use as the speed of a move to run it at the follower's full speed. */
     public static final double FULL_SPEED = Double.POSITIVE_INFINITY;
 
+    // ----- Limelight (see LIMELIGHT.md) -----
+    /** How long a vision step waits for the camera to see the CELL before giving up. */
+    public static double VISION_WAIT_SECONDS = 0.6;
+    /** Vision aim corrections bigger than this are ignored as bad readings (robot launches where it is). */
+    public static double MAX_AIM_MOVE_IN = 18.0;
+    public static double MAX_AIM_TURN_DEG = 30.0;
+    /** Aim corrections smaller than this are skipped (already lined up). */
+    public static double AIM_POSITION_TOLERANCE_IN = 1.0;
+    public static double AIM_HEADING_TOLERANCE_DEG = 1.5;
+    /** Top speed (inches/second) for vision aim moves. */
+    public static double AIM_SPEED = 20.0;
+    /** Launch anyway when the camera cannot tell whether the CELL is UP (e.g. no Limelight). Keeps the old behaviour. */
+    public static boolean LAUNCH_WHEN_UNKNOWN = true;
+
     protected Robot robot;
     protected Follower follower;
+
+    /** Our alliance, locked at START (from the camera during INIT, or the drivers' D-pad choice). */
+    protected Alliance alliance = Alliance.RED;
+    /** Our CELL that the robot faces at the start (seen during INIT, or expected from the route). */
+    protected HiveCell startCell = HiveCell.RED_AUDIENCE;
 
     private final ElapsedTime autoTimer = new ElapsedTime();
     private Pose target;
     private String stepName = "INIT";
     private boolean timeUp = false;
+    private Alliance allianceOverride = null;
 
     // ---------------------------------------------------------------------------------------------
     // Override these in each scenario
@@ -91,6 +122,21 @@ public abstract class BioBuzzAutoBase extends LinearOpMode {
         return false;
     }
 
+    /**
+     * True if this route starts facing our alliance's UP CELL (RED at the audience wall, BLUE at the far
+     * wall - the field is rotationally symmetric). False if it starts facing our DOWN CELL. Used to
+     * check the placement during INIT, and as the start CELL when the camera sees nothing.
+     */
+    protected boolean startFacesUpCell() {
+        return true;
+    }
+
+    /** The CELL this route expects to face at the start, for an alliance. */
+    protected HiveCell expectedStartCell(Alliance a) {
+        HiveCell up = HiveCell.upAtMatchStart(a);
+        return startFacesUpCell() ? up : up.partner();
+    }
+
     // ---------------------------------------------------------------------------------------------
     // OpMode lifecycle
     // ---------------------------------------------------------------------------------------------
@@ -102,17 +148,37 @@ public abstract class BioBuzzAutoBase extends LinearOpMode {
         target = startPose();
         follower.setPose(target);
 
-        // INIT: show odometry so the drive team can check the pods before the match. Nothing moves.
+        // INIT: show odometry and what the camera sees, so the drive team can check the robot before
+        // the match. Nothing moves.
         while (opModeInInit()) {
             follower.update();
+            robot.vision.update();
+            if (gamepad1.dpad_left) {
+                allianceOverride = Alliance.RED;
+            } else if (gamepad1.dpad_right) {
+                allianceOverride = Alliance.BLUE;
+            } else if (gamepad1.dpad_down) {
+                allianceOverride = null;   // back to camera detection
+            }
+            CellSighting ahead = chooseAllianceAndStartCell();
+
             telemetry.addData("Ready", "%s%s", getClass().getSimpleName(), mirrored() ? " (MIRRORED)" : "");
             telemetry.addLine("Place the robot at the start position, then press START.");
+            telemetry.addData("Alliance", "%s (%s)   D-pad left=RED right=BLUE down=camera", alliance,
+                    allianceOverride != null ? "set by driver"
+                            : robot.vision.detectAlliance() != null ? "from AprilTags" : "NOT DETECTED - set it!");
+            addStartCheckTelemetry(ahead);
             telemetry.addData("Pose", formatPose(follower.pose()));
+            robot.vision.addTelemetry(telemetry);
             telemetry.update();
         }
         if (isStopRequested()) {
             return;
         }
+
+        // Lock in the alliance and start CELL; TeleOp picks the alliance up from here.
+        chooseAllianceAndStartCell();
+        robot.vision.setAlliance(alliance);
 
         autoTimer.reset();
         follower.setPose(target);       // Zero out any drift from the robot being placed during INIT.
@@ -263,7 +329,11 @@ public abstract class BioBuzzAutoBase extends LinearOpMode {
         if (mirrored()) {
             degreesCcw = -degreesCcw;
         }
-        Pose end = target.withHeading(Angle.normalize(target.heading() + Math.toRadians(degreesCcw)));
+        holdUntilSettled(target.withHeading(Angle.normalize(target.heading() + Math.toRadians(degreesCcw))));
+    }
+
+    /** Holds a pose (used for in-place turns and tiny moves) until on heading and stopped, or TURN_TIMEOUT_SECONDS. */
+    private void holdUntilSettled(Pose end) {
         follower.hold(end);
 
         ElapsedTime timer = new ElapsedTime();
@@ -287,6 +357,134 @@ public abstract class BioBuzzAutoBase extends LinearOpMode {
         robot.catapult.launch();
         waitUntil(() -> !robot.catapult.isBusy(),
                 Catapult.LAUNCH_SECONDS + Catapult.PULL_DOWN_SECONDS + 1.0);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Limelight building blocks
+    // ---------------------------------------------------------------------------------------------
+
+    /** The other CELL of our HIVE (the one the robot does NOT face at the start). */
+    protected HiveCell farCell() {
+        return startCell.partner();
+    }
+
+    /** UP / DOWN / UNKNOWN for a CELL, from what the camera sees (or saw in the last few seconds). */
+    protected HiveVision.CellState cellState(HiveCell cell) {
+        return robot.vision.cellState(cell);
+    }
+
+    /** Waits up to timeoutSeconds for the camera to report the CELL's state (holding position meanwhile). */
+    protected HiveVision.CellState lookAt(HiveCell cell, double timeoutSeconds) {
+        waitUntil(() -> robot.vision.cellState(cell) != HiveVision.CellState.UNKNOWN, timeoutSeconds);
+        return robot.vision.cellState(cell);
+    }
+
+    /**
+     * Uses the camera to line the robot up for a shot at the CELL: SHOT_DISTANCE_IN away, front pointing at
+     * the CELL, from the given side angle (0 = straight in front, + = CELL's left, - = right; mirrored
+     * routes swap left and right). Returns false (and does not move) if the CELL is not in view, or the
+     * correction looks wrong (bigger than MAX_AIM_MOVE_IN / MAX_AIM_TURN_DEG).
+     */
+    protected boolean aimAt(HiveCell cell, double approachDeg) {
+        if (!running()) {
+            return false;
+        }
+        if (mirrored()) {
+            approachDeg = -approachDeg;
+        }
+        waitUntil(() -> robot.vision.sighting(cell) != null, VISION_WAIT_SECONDS);
+        CellSighting s = robot.vision.sighting(cell);
+        if (s == null) {
+            return false;
+        }
+        ShotTarget shot = ShotTarget.forCell(s, approachDeg, ShotTarget.SHOT_DISTANCE_IN);
+        if (shot == null || shot.moveIn() > MAX_AIM_MOVE_IN || Math.abs(shot.turnDeg) > MAX_AIM_TURN_DEG) {
+            return false;
+        }
+        if (shot.isWithin(AIM_POSITION_TOLERANCE_IN, AIM_HEADING_TOLERANCE_DEG)) {
+            return true;
+        }
+        // Robot-relative correction -> field pose, from where the robot really is now.
+        Pose now = follower.pose();
+        double h = now.heading();
+        Pose goal = new Pose(
+                now.x() + shot.forwardIn * Math.cos(h) - shot.leftIn * Math.sin(h),
+                now.y() + shot.forwardIn * Math.sin(h) + shot.leftIn * Math.cos(h),
+                Angle.normalize(h + Math.toRadians(shot.turnDeg)));
+        target = now;
+        if (shot.moveIn() < 2.0) {
+            holdUntilSettled(goal);   // too short for a path: just hold the corrected pose
+            target = goal;
+        } else {
+            driveTo(goal, AIM_SPEED);
+        }
+        return true;
+    }
+
+    /**
+     * LAUNCHES at a CELL only if it is UP: checks with the camera, lines up with {@link #aimAt}, then
+     * launches. Skips the launch (keeps the POLLEN) if the CELL is DOWN - LAUNCHING into a DOWN CELL
+     * scores nothing and deliberately hitting a CELL's outside is G417.C. If the camera cannot tell,
+     * launches anyway when LAUNCH_WHEN_UNKNOWN (the pre-vision behaviour).
+     * @return true if it launched
+     */
+    protected boolean launchAtCell(HiveCell cell, double approachDeg) {
+        if (!running()) {
+            return false;
+        }
+        HiveVision.CellState state = lookAt(cell, VISION_WAIT_SECONDS);
+        if (state == HiveVision.CellState.DOWN) {
+            step(stepName + " - SKIPPED (" + cell.label + " is DOWN)");
+            return false;
+        }
+        if (state == HiveVision.CellState.UNKNOWN && !LAUNCH_WHEN_UNKNOWN) {
+            step(stepName + " - SKIPPED (cannot see " + cell.label + ")");
+            return false;
+        }
+        if (state == HiveVision.CellState.UP) {
+            aimAt(cell, approachDeg);
+        }
+        launchCatapult();
+        return true;
+    }
+
+    /** Alliance (driver override > camera > last saved) and start CELL from the current camera view. */
+    private CellSighting chooseAllianceAndStartCell() {
+        Alliance detected = robot.vision.detectAlliance();
+        if (allianceOverride != null) {
+            alliance = allianceOverride;
+        } else if (detected != null) {
+            alliance = detected;
+        } else {
+            alliance = robot.vision.getAlliance();
+        }
+        CellSighting ahead = robot.vision.cellAhead();
+        startCell = (ahead != null && ahead.cell.alliance == alliance) ? ahead.cell : expectedStartCell(alliance);
+        return ahead;
+    }
+
+    /** INIT check: is the robot facing the CELL (and CELL state) this route expects? */
+    private void addStartCheckTelemetry(CellSighting ahead) {
+        if (!robot.vision.isPresent()) {
+            telemetry.addData("Start check", "no Limelight - place the robot by hand");
+            return;
+        }
+        if (ahead == null) {
+            telemetry.addData("Start check", "no CELL straight ahead - expected %s (%s)",
+                    expectedStartCell(alliance).label, startFacesUpCell() ? "UP" : "DOWN");
+            return;
+        }
+        boolean upExpected = startFacesUpCell();
+        boolean ok = ahead.cell.alliance == alliance && ahead.isUp() == upExpected;
+        telemetry.addData("Start check", "%s %s, %.0f in %s", ahead.cell.label, ahead.isUp() ? "UP" : "DOWN",
+                ahead.distanceIn(), ok ? "- OK for this route" : "");
+        if (!ok) {
+            telemetry.addLine(ahead.cell.alliance != alliance
+                    ? "!! Facing the OTHER alliance's HIVE - check alliance / placement"
+                    : upExpected
+                        ? "!! This route expects to face your UP CELL. Facing a DOWN CELL: use Scenario 2, or move the robot."
+                        : "!! This route expects to face your DOWN CELL. Facing your UP CELL: use Scenario 1 or 3.");
+        }
     }
 
     /** Waits (while holding position and running mechanisms). */
