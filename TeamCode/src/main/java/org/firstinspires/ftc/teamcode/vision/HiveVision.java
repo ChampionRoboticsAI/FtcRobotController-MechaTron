@@ -48,11 +48,11 @@ public class HiveVision {
 
     // ----- Camera mount (robot is a 17.5 in. cube; robot centre = middle of the frame, on the tiles) -----
     /** Lens ahead of the robot centre (inches). TODO measure: ~8 if the lens is at the front face. */
-    public static double CAMERA_FORWARD_IN = 8.0;
+    public static double CAMERA_FORWARD_IN = 3.75;
     /** Lens left of the robot centre (inches): 3 in. from the left side of a 17.5 in. robot = 5.75. */
-    public static double CAMERA_LEFT_IN = 5.75;
+    public static double CAMERA_LEFT_IN = 6.25;
     /** Lens above the tiles (inches). */
-    public static double CAMERA_HEIGHT_IN = 16.0;
+    public static double CAMERA_HEIGHT_IN = 17.0;
     /** Camera tilted UP from level (degrees). */
     public static double CAMERA_PITCH_DEG = 40.0;
     /** Camera turned LEFT (+) / right (-) from straight ahead (degrees). */
