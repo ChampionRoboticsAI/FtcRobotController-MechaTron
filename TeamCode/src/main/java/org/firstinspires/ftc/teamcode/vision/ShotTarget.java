@@ -28,6 +28,14 @@ public final class ShotTarget {
     /** Widest side angle that still counts as a clean shot (the CELL opening narrows past this). */
     public static double MAX_APPROACH_DEG = 47.0;
 
+    /**
+     * Shooter trim (degrees, + = point the robot further LEFT). Leave at 0 until the camera is calibrated
+     * (HiveVision.CAMERA_YAW_DEG / CAMERA_LEFT_IN, LIMELIGHT.md section 6 step 8). Then, only if the
+     * catapult itself throws POLLEN to one side of the CELL, set this to correct the shot.
+     * Used by TeleOp align, aim-only and the green "ready" light, and by Autonomous aimAt().
+     */
+    public static double AIM_TRIM_DEG = 0.0;
+
     /** Drive this far forward (+) / left (+) in inches, and turn this much (deg, + = counter-clockwise). */
     public final double forwardIn;
     public final double leftIn;
@@ -63,9 +71,18 @@ public final class ShotTarget {
 
         double targetForward = s.forwardIn + distanceIn * nf;
         double targetLeft = s.leftIn + distanceIn * nl;
-        // At the shot spot the robot faces back along -n, towards the CELL.
-        double turn = Math.toDegrees(Math.atan2(-nl, -nf));
+        // At the shot spot the robot faces back along -n, towards the CELL (plus the shooter trim).
+        double turn = Math.toDegrees(Math.atan2(-nl, -nf)) + AIM_TRIM_DEG;
         return new ShotTarget(targetForward, targetLeft, turn);
+    }
+
+    /**
+     * How far the robot must still turn (degrees, + = left) to point at the CELL, including AIM_TRIM_DEG.
+     * 0 = aimed.
+     */
+    public static double aimErrorDeg(CellSighting s) {
+        // Aimed = the CELL sits AIM_TRIM_DEG to the robot's right; turning left x deg lowers the bearing by x.
+        return s.bearingDeg() + AIM_TRIM_DEG;
     }
 
     /**
@@ -74,7 +91,7 @@ public final class ShotTarget {
      */
     public static boolean readyToShoot(CellSighting s) {
         boolean distanceOk = Math.abs(s.distanceIn() - SHOT_DISTANCE_IN) <= SHOT_DISTANCE_TOLERANCE_IN;
-        boolean aimOk = Math.abs(s.bearingDeg()) <= AIM_TOLERANCE_DEG;
+        boolean aimOk = Math.abs(aimErrorDeg(s)) <= AIM_TOLERANCE_DEG;
         boolean angleOk = !s.normalMeasured || Math.abs(s.approachDeg()) <= MAX_APPROACH_DEG;
         return distanceOk && aimOk && angleOk;
     }

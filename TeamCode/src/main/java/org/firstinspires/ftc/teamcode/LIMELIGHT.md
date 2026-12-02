@@ -119,15 +119,24 @@ In the web UI, select **pipeline 0** (the code uses `HiveVision.APRILTAG_PIPELIN
 |---|---|---|---|
 | Pipeline | Pipeline Type | **Fiducial Markers** (AprilTag) | |
 | Input | Resolution | **640 x 480** (about 50 fps) | Fast frames for auto-align. Switch to 1280 x 960 (about 20 fps) only if tags are lost beyond about 90 in. |
-| Input | Exposure | **Low**: start around 10 and lower it until tags just stop being detected, then go up a little | Short exposure means less motion blur while driving |
+| Input | Exposure (units of 0.01 ms) | Start at **800** (8 ms). Tune it with the steps below the table. Usual range **300-1000** (3-10 ms). | Short exposure means less motion blur while driving. A value of 10 is only 0.1 ms, which gives a black image. |
 | Input | Black Level | **0** | |
-| Input | Gain | **High** (raise it while exposure is low, until the image is bright enough) | Makes up for the short exposure |
+| Input | Gain | Start in the **upper middle** of the slider and raise it if the image is dark at short exposure | Makes up for the short exposure; too much gain adds noise and the tags flicker |
 | Standard | Marker Family | **AprilTag Classic 36h11** | Manual 9.9 |
 | Standard | Marker Size | **82.55 mm** | 3.25 in. tags. **If this is wrong, every distance and height is wrong.** |
 | Standard | ID Filters | `30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45` | Ignores any non-HIVE tags |
 | Standard | Detector Downscale | **1** (or 1.5) | Downscale reduces range; the 3.25 in. tags are small |
 | Advanced | Full 3D | **On** | The code needs each tag's 3D pose |
 | 3D / Robot | Camera pose in robot space | Optional | Our code does its own conversion using the `HiveVision.CAMERA_*` constants, so this does not change our numbers. Filling it in only helps the web UI's 3D view. |
+
+**Tuning exposure and gain** (do it at the venue; lighting differs). Run **BioBuzz: Limelight Vision Test** with a CELL in view at the shot spot.
+1. Set Exposure **800** and Gain in the upper middle of its slider. The tags should look crisp black and white, and the room behind them can look dark; that is fine.
+2. Lower Exposure in steps of about 100 until a tag starts to flicker (`tags` count drops) or the Limelight stops seeing it.
+3. Set it back about **200 higher** than that point.
+4. Drive and turn past the CELL at match speed. If the tags drop out, there is motion blur: lower Exposure by 100 and raise Gain to compensate.
+5. Write the final values in the Lessons Learned log.
+
+As a rough guide: bright competition lighting usually ends around 300-600, and a dim gym or classroom around 800-1200. If even 1500 (15 ms) is still too dark, raise Gain rather than Exposure.
 
 Click **Save** (upload the pipeline) when done. Leave pipelines 1-9 alone.
 
@@ -171,6 +180,20 @@ Run **BioBuzz: Limelight Vision Test** (TeleOp list, group *BioBuzz Test*).
    - If it overshoots or wobbles, lower `HiveAligner.DRIVE_KP` / `TURN_KP`.
    - If it stops short, raise `DRIVE_KS` / `TURN_KS`.
    - Then test D-pad left and right.
+8. **Left/right offset (robot lines up beside the CELL)**. Fix these in order and re-test after each one.
+   - **What the robot aims at.** It aims at the **middle of the 4-tag sticker**: the gap between the 2nd and 3rd tag (e.g. between 31 and 32), which is the CELL's centreline. It does not aim at one tag.
+   - **a. `CAMERA_LEFT_IN`.** Measure from the robot's centreline to the **centre of the lens**, not to the edge of the Limelight case (the lens is not in the middle of the case).
+   - **b. `CAMERA_YAW_DEG`** (most likely cause, and it also skews the 40° side positions).
+     1. Hang a string or plumb line from the middle of the sticker, mark that point on the floor, and run a tape line straight out from it, square to the CELL.
+     2. Put the robot on that line, centred on it and pointing straight along it, at about the shot distance.
+     3. In **Vision Test**, read the CELL's `square check` line: `left` and `bearing` should both be about 0.
+     4. If `bearing` is off, copy the suggested `CAMERA_YAW_DEG` value into `HiveVision.java`.
+     5. Repeat at about 30 in. and 70 in.
+     - If the error stays at the same angle at every distance, the yaw was the cause.
+     - If it gets bigger as the robot gets closer, `CAMERA_LEFT_IN` is off: while `bearing` is negative (CELL seen to the right), raise it; while positive, lower it.
+   - **c. Camera tilt.** Make sure the camera is not tilted sideways (roll) on its mount; the code assumes it is level side to side.
+   - **d. `ShotTarget.AIM_TRIM_DEG`.** Only once a, b and c are right and `square check` reads about 0, test-shoot. If POLLEN still lands to one side, add trim: + aims left, - aims right. About 1° per 1 in. of miss at 50 in.
+   - **e. `HiveAligner.HEADING_TOLERANCE_DEG`** (2°). The robot stops as soon as it is within this, so it can stop up to 2° short on the side it turned from. Lower it to 1.0 if the turn still settles without wobbling.
 
 ## 7. Using it
 
@@ -218,6 +241,7 @@ The Mirrored OpModes are unchanged but do not end in the correct LOADING ZONE (s
 | `vision/ShotTarget.java` | `SHOT_DISTANCE_IN` | 50 (**calibrate**) | Robot centre to CELL distance for a scoring shot |
 | | `SIDE_APPROACH_DEG` | 40 | Side shot angle (35-45 per our objective) |
 | | `SHOT_DISTANCE_TOLERANCE_IN` / `AIM_TOLERANCE_DEG` | 3 / 3 | Green lightbar window |
+| | `AIM_TRIM_DEG` | 0 | Shooter trim (+ = aim left). Set only after the camera is calibrated (section 6 step 8) |
 | `vision/HiveAligner.java` | `DRIVE_KP/KS`, `TURN_KP/KS`, `MAX_*` | 0.035/0.06, 0.015/0.05 | TeleOp auto-align response |
 | `auto/BioBuzzAutoBase.java` | `VISION_WAIT_SECONDS` | 0.6 | How long Autonomous looks for a CELL |
 | | `MAX_AIM_MOVE_IN` / `MAX_AIM_TURN_DEG` | 18 / 30 | Ignore corrections larger than this (bad readings) |

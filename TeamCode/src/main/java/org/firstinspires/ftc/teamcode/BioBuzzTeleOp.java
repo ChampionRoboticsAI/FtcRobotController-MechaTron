@@ -159,11 +159,11 @@ public class BioBuzzTeleOp extends LinearOpMode {
                                                  : "side shot needs 2+ tags in view";
                 }
             } else if (!motorTest && aimOnly && target != null) {
-                aligner.aimOnly(target.bearingDeg());
+                aligner.aimOnly(ShotTarget.aimErrorDeg(target));
                 drive.drive(-gamepad1.left_stick_y, gamepad1.left_stick_x, aligner.getYaw(), speedScale);
                 autoDriving = true;
-                alignStatus = String.format("AIM %s  %.0f deg", aligner.isAligned() ? "ON TARGET" : "turning",
-                        target.bearingDeg());
+                alignStatus = String.format("AIM %s  %.1f deg", aligner.isAligned() ? "ON TARGET" : "turning",
+                        ShotTarget.aimErrorDeg(target));
             } else if (!motorTest && aimOnly) {
                 alignStatus = "no UP cell in view";
             }
