@@ -80,7 +80,7 @@ public class LimelightVisionTest extends LinearOpMode {
                 telemetry.addLine(String.format("   dist %.1f in  bearing %.1f deg  height %.1f in  side %s",
                         s.distanceIn(), s.bearingDeg(), s.heightIn,
                         s.normalMeasured ? String.format("%.0f deg", s.approachDeg()) : "? (need 2 tags)"));
-                // Square-up calibration (LIMELIGHT.md section 6 step 8): with the robot placed by hand exactly
+                // Square-up calibration (LIMELIGHT.md section 6.1): with the robot placed by hand exactly
                 // facing the middle of the sticker, bearing and left should both read 0.
                 telemetry.addLine(String.format("   square check: left %.1f in, bearing %.1f -> if squared by hand, set CAMERA_YAW_DEG = %.1f",
                         s.leftIn, s.bearingDeg(), HiveVision.CAMERA_YAW_DEG - s.bearingDeg()));

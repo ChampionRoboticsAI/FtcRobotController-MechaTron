@@ -30,7 +30,7 @@ public final class ShotTarget {
 
     /**
      * Shooter trim (degrees, + = point the robot further LEFT). Leave at 0 until the camera is calibrated
-     * (HiveVision.CAMERA_YAW_DEG / CAMERA_LEFT_IN, LIMELIGHT.md section 6 step 8). Then, only if the
+     * (HiveVision.CAMERA_YAW_DEG / CAMERA_LEFT_IN, LIMELIGHT.md section 6.1). Then, only if the
      * catapult itself throws POLLEN to one side of the CELL, set this to correct the shot.
      * Used by TeleOp align, aim-only and the green "ready" light, and by Autonomous aimAt().
      */

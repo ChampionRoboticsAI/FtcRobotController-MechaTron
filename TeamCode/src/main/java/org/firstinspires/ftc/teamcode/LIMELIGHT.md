@@ -158,11 +158,11 @@ In `vision/HiveVision.java` (top of the class):
 
 | Constant | Value | Measure |
 |---|---|---|
-| `CAMERA_FORWARD_IN` | 8.0 | Lens ahead of the robot centre. **Measure it** (robot centre is 8.75 in. behind the front face). |
-| `CAMERA_LEFT_IN` | 5.75 | 3 in. from the left side of a 17.5 in. robot |
-| `CAMERA_HEIGHT_IN` | 16.0 | Lens above the tiles |
+| `CAMERA_FORWARD_IN` | 3.75 (measured) | Centre of the lens ahead of the robot centre (the robot centre is 8.75 in. behind the front face) |
+| `CAMERA_LEFT_IN` | 6.25 (measured) | Centre of the **lens** left of the robot's centreline (not the edge of the case) |
+| `CAMERA_HEIGHT_IN` | 17.0 (measured) | Centre of the lens above the tiles |
 | `CAMERA_PITCH_DEG` | 40.0 | Up from level; check with a phone inclinometer on the camera face |
-| `CAMERA_YAW_DEG` | 0.0 | Only if the camera is turned left (+) or right (-) |
+| `CAMERA_YAW_DEG` | 0.0 | Camera turned left (+) or right (-). Calibrate it with section 6.1 if the robot lines up beside the CELL |
 
 ## 6. Calibrate on the field (about 15 minutes, nothing moves)
 
@@ -180,20 +180,81 @@ Run **BioBuzz: Limelight Vision Test** (TeleOp list, group *BioBuzz Test*).
    - If it overshoots or wobbles, lower `HiveAligner.DRIVE_KP` / `TURN_KP`.
    - If it stops short, raise `DRIVE_KS` / `TURN_KS`.
    - Then test D-pad left and right.
-8. **Left/right offset (robot lines up beside the CELL)**. Fix these in order and re-test after each one.
-   - **What the robot aims at.** It aims at the **middle of the 4-tag sticker**: the gap between the 2nd and 3rd tag (e.g. between 31 and 32), which is the CELL's centreline. It does not aim at one tag.
-   - **a. `CAMERA_LEFT_IN`.** Measure from the robot's centreline to the **centre of the lens**, not to the edge of the Limelight case (the lens is not in the middle of the case).
-   - **b. `CAMERA_YAW_DEG`** (most likely cause, and it also skews the 40° side positions).
-     1. Hang a string or plumb line from the middle of the sticker, mark that point on the floor, and run a tape line straight out from it, square to the CELL.
-     2. Put the robot on that line, centred on it and pointing straight along it, at about the shot distance.
-     3. In **Vision Test**, read the CELL's `square check` line: `left` and `bearing` should both be about 0.
-     4. If `bearing` is off, copy the suggested `CAMERA_YAW_DEG` value into `HiveVision.java`.
-     5. Repeat at about 30 in. and 70 in.
-     - If the error stays at the same angle at every distance, the yaw was the cause.
-     - If it gets bigger as the robot gets closer, `CAMERA_LEFT_IN` is off: while `bearing` is negative (CELL seen to the right), raise it; while positive, lower it.
-   - **c. Camera tilt.** Make sure the camera is not tilted sideways (roll) on its mount; the code assumes it is level side to side.
-   - **d. `ShotTarget.AIM_TRIM_DEG`.** Only once a, b and c are right and `square check` reads about 0, test-shoot. If POLLEN still lands to one side, add trim: + aims left, - aims right. About 1° per 1 in. of miss at 50 in.
-   - **e. `HiveAligner.HEADING_TOLERANCE_DEG`** (2°). The robot stops as soon as it is within this, so it can stop up to 2° short on the side it turned from. Lower it to 1.0 if the turn still settles without wobbling.
+8. **Left/right alignment**: if the robot lines up a little left or right of the CELL, follow section 6.1.
+
+### 6.1 Fix left/right alignment (robot lines up beside the CELL)
+
+**What "aligned" means.** The robot aims at the **middle of the 4-tag sticker**: the gap between the 2nd and 3rd tag (for example between tags 31 and 32). That is the CELL's centreline. It does **not** aim at one tag, so judge the result against the middle of the sticker.
+
+**What causes an offset**, from most to least likely:
+
+| Cause | Setting | How it shows up |
+|---|---|---|
+| Camera turned a little left or right on its mount | `HiveVision.CAMERA_YAW_DEG` | Same angle of error at every distance; the 40° side positions are skewed too |
+| Lens position measured to the case, not the lens | `HiveVision.CAMERA_LEFT_IN` | Error gets bigger as the robot gets closer |
+| Camera tilted sideways (roll) | Fix the mount | Error changes when the CELL is high vs low in the image |
+| Catapult throws to one side | `ShotTarget.AIM_TRIM_DEG` | `square check` reads 0 but POLLEN still lands to one side |
+| Robot stops at the edge of the heading tolerance | `HiveAligner.HEADING_TOLERANCE_DEG` | Always about 2° short on the side it turned from |
+
+**You need:** the robot, a tape measure, painter's tape, a string with a small weight (plumb line), and the **BioBuzz: Limelight Vision Test** OpMode (nothing moves in it).
+
+#### Step 1: Check the camera mount
+
+1. Make sure the Limelight is screwed tight and cannot wobble.
+2. Look at it from the front: it must not be tilted sideways (roll). The code assumes it is level side to side.
+3. Check the up tilt with a phone inclinometer on the camera face. It should match `CAMERA_PITCH_DEG` (40).
+
+#### Step 2: Measure the lens position
+
+1. Find the robot's centreline: the line from front to back through the middle of the 17.5 in. frame.
+2. Measure from that line to the **centre of the lens** (the lens is not in the middle of the Limelight case).
+3. Put that number in `CAMERA_LEFT_IN` (inches, + = lens is left of the centreline).
+4. Measure the lens height above the tiles (`CAMERA_HEIGHT_IN`) and how far the lens is ahead of the robot centre (`CAMERA_FORWARD_IN`).
+
+#### Step 3: Mark a "straight in front" line on the field
+
+1. Hang the plumb line from the **middle of the tag sticker** (between the 2nd and 3rd tag) of an UP CELL.
+2. Mark the point on the tiles under it with painter's tape.
+3. Run a straight tape line out from that point, square to the CELL (perpendicular to the row of tags), for about 80 in.
+4. Mark 30 in., 50 in. and 70 in. along it.
+
+#### Step 4: Calibrate `CAMERA_YAW_DEG`
+
+1. Deploy the code and run **BioBuzz: Limelight Vision Test**.
+2. Place the robot so its centre is on the line at the **50 in.** mark and it points **exactly along the line** at the CELL. Line the robot's front edge up square to the tape.
+3. Read the CELL's `square check` line, for example: `square check: left 0.4 in, bearing -2.6 -> if squared by hand, set CAMERA_YAW_DEG = 2.6`.
+4. `left` and `bearing` should both be about 0 (within 0.5 in. and 0.5°).
+5. If `bearing` is off by more than 0.5°, copy the suggested value into `CAMERA_YAW_DEG` in `vision/HiveVision.java`, redeploy, and check again. It should now read about 0.
+
+#### Step 5: Check at other distances
+
+1. Move the robot to the **30 in.** and **70 in.** marks (still centred and pointing along the line) and read `square check` each time.
+2. If `bearing` is about 0 at all three distances, you are done.
+3. If the error is **bigger up close** than far away, `CAMERA_LEFT_IN` is off:
+   - `bearing` negative (CELL seen to the right): **raise** `CAMERA_LEFT_IN` by 0.25 in. at a time.
+   - `bearing` positive (CELL seen to the left): **lower** it by 0.25 in. at a time.
+   - Re-check at 30 in. and 70 in. after each change, then repeat Step 4 at 50 in.
+
+#### Step 6: Test the auto-align
+
+1. Run **BioBuzz: TeleOp**, start the robot off to one side of the line, and hold **D-pad up**. It should stop centred on the tape line at the shot distance, pointing at the middle of the sticker.
+2. Hold **D-pad left** and **D-pad right**. The robot should stop about 40° either side of the line, pointing at the middle of the sticker. The `side` value in Vision Test should read about +40 and -40.
+3. If it always stops about 2° short on one side, lower `HiveAligner.HEADING_TOLERANCE_DEG` from 2.0 to 1.0. If it then wobbles back and forth, lower `TURN_KP` a little.
+
+#### Step 7: Test-shoot and trim (only after Steps 4-6)
+
+1. From the FRONT spot, launch 5 shots and note where the POLLEN lands relative to the middle of the CELL.
+2. If they land consistently to one side, set `ShotTarget.AIM_TRIM_DEG`:
+   - Landing **right** of centre: use a **positive** trim (aims further left).
+   - Landing **left** of centre: use a **negative** trim (aims further right).
+   - About **1° per 1 in.** of miss at 50 in.
+3. Repeat 5 shots from the FRONT and both 40° spots. The trim applies to TeleOp align, Triangle aim-only, the green "ready" light and Autonomous aiming.
+
+Do **not** use `AIM_TRIM_DEG` to fix a camera problem: if `square check` does not read about 0, go back to Steps 1-5.
+
+#### Record the results
+
+Write the final `CAMERA_*`, `AIM_TRIM_DEG` and `HEADING_TOLERANCE_DEG` values in the Lessons Learned log. Re-check Step 4 whenever the camera is bumped, removed or re-mounted.
 
 ## 7. Using it
 
@@ -241,7 +302,7 @@ The Mirrored OpModes are unchanged but do not end in the correct LOADING ZONE (s
 | `vision/ShotTarget.java` | `SHOT_DISTANCE_IN` | 50 (**calibrate**) | Robot centre to CELL distance for a scoring shot |
 | | `SIDE_APPROACH_DEG` | 40 | Side shot angle (35-45 per our objective) |
 | | `SHOT_DISTANCE_TOLERANCE_IN` / `AIM_TOLERANCE_DEG` | 3 / 3 | Green lightbar window |
-| | `AIM_TRIM_DEG` | 0 | Shooter trim (+ = aim left). Set only after the camera is calibrated (section 6 step 8) |
+| | `AIM_TRIM_DEG` | 0 | Shooter trim (+ = aim left). Set only after the camera is calibrated (section 6.1) |
 | `vision/HiveAligner.java` | `DRIVE_KP/KS`, `TURN_KP/KS`, `MAX_*` | 0.035/0.06, 0.015/0.05 | TeleOp auto-align response |
 | `auto/BioBuzzAutoBase.java` | `VISION_WAIT_SECONDS` | 0.6 | How long Autonomous looks for a CELL |
 | | `MAX_AIM_MOVE_IN` / `MAX_AIM_TURN_DEG` | 18 / 30 | Ignore corrections larger than this (bad readings) |
@@ -259,6 +320,7 @@ The Mirrored OpModes are unchanged but do not end in the correct LOADING ZONE (s
 | Distances off by a constant ratio | Marker size is not 82.55 mm |
 | UP shows as DOWN (or the reverse) | Re-measure the camera height and tilt; adjust `UP_HEIGHT_THRESHOLD_IN` |
 | Side align says "needs 2+ tags" | Too close or too far off-angle; back up so more of the sticker is in view |
+| Robot lines up a little left or right of the CELL | Section 6.1: calibrate `CAMERA_YAW_DEG` / `CAMERA_LEFT_IN` first, then `AIM_TRIM_DEG` |
 | Align oscillates | Lower `DRIVE_KP` / `TURN_KP`; check that the fps is above 30 |
 | Camera drops out mid-match | USB cable strain relief; use a short, good cable; the robot keeps working without it |
 
