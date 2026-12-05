@@ -1,11 +1,11 @@
 {
   "version": "2.0.0",
-  "timestamp": "2026-11-20T19:54:44.438Z",
+  "timestamp": "2026-11-29T18:32:19.284Z",
   "startPoint": {
-    "x": 83,
-    "y": 9.2,
+    "x": 59.10717410323709,
+    "y": 134.8,
     "locked": false,
-    "headingDeg": 90
+    "headingDeg": -90
   },
   "lines": [
     {
@@ -19,13 +19,13 @@
       "waitAfterName": "",
       "kind": "atomic",
       "endPoint": {
-        "x": 131.59009584779955,
-        "y": 27.500062553980946
+        "x": 11.135590161010414,
+        "y": 114.15798031426091
       },
       "controlPoints": [
         {
-          "x": 81.26142857142857,
-          "y": 18.327619047619045
+          "x": 59.546369203849515,
+          "y": 113.95516185476815
         }
       ],
       "heading": {
@@ -227,6 +227,8 @@
     "kFriction": 0.1,
     "rLength": 17.5,
     "rWidth": 17.5,
+    "drivetrainOffsetX": 0,
+    "drivetrainOffsetY": 0,
     "safetyMargin": 1,
     "maxAcceleration": 50,
     "maxDeceleration": 50

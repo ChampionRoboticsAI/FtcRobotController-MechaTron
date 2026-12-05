@@ -4,6 +4,7 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import org.firstinspires.ftc.teamcode.subsystems.FlowerArms;
+import org.firstinspires.ftc.teamcode.vision.HiveVision;
 
 /**
  * Scenario 3 from AUTONOMOUS.md. Each block below matches one numbered step in that file.
@@ -12,6 +13,16 @@ import org.firstinspires.ftc.teamcode.subsystems.FlowerArms;
  * Start: place the robot at Scenario3Path's start pose (x 58.5, y 9.2, facing 90 deg) holding the
  * preloaded Pollen. The INIT telemetry shows the pose the robot thinks it is at.
  * Use "BioBuzz: Scenario 3 (Mirrored)" from the other alliance side: the paths are flipped across the field centerline.
+ *
+ * Alliances: the field is rotationally symmetric, so this SAME OpMode is correct for RED (back on the
+ * audience wall) and BLUE (back on the far wall), facing the UP CELL. The Limelight picks the alliance.
+ *
+ * Limelight decision at step 7 (LIMELIGHT.md): Path2 ends facing our FAR CELL, which starts DOWN.
+ *   far CELL UP (the preload TIPPED the HIVE)   -> aim and launch there, then Path3 (park)
+ *   far CELL DOWN, time left (REROUTE_DEADLINE)  -> drive back to the start CELL (still UP), aim, launch,
+ *                                                   then park with Scenario 1's path if PARK_DEADLINE allows
+ *   far CELL DOWN, no time                       -> keep the POLLEN, Path3 (park)
+ *   camera cannot tell                           -> launch where it is, Path3 (the pre-vision behaviour)
  *
  * Tuning values are at the top of this class and in subsystems/Catapult.java (launch timing).
  */
@@ -32,6 +43,14 @@ public class Scenario3Auto extends BioBuzzAutoBase {
     public static double PATH2_SPEED = FULL_SPEED;
     public static double PATH3_SPEED = FULL_SPEED;
 
+    /** Step 7 fallback: only drive back to the start CELL if this many seconds or fewer have passed since START. */
+    public static boolean REROUTE_TO_START_CELL = true;
+    public static double REROUTE_DEADLINE_SECONDS = 20.0;
+    /** Top speed (inches/second) for the return path. Test at 20 first. */
+    public static double RETURN_SPEED = FULL_SPEED;
+    /** After the fallback launch, only start the park path if this many seconds or fewer have passed. */
+    public static double PARK_DEADLINE_SECONDS = 25.0;
+
     private Scenario3Path paths;
 
     /** Built on first use so the mirrored subclass gets mirrored paths. */
@@ -51,7 +70,7 @@ public class Scenario3Auto extends BioBuzzAutoBase {
     protected void runRoutine() {
         // 1. Launch catapult, then pull it back down (launchCatapult() does both and waits until it is down).
         step("1. Launch preload");
-        launchCatapult();
+        launchAtCell(startCell, 0);
 
         // 2. Run intake in reverse so the flower hood can pop up, then run it forward continuously.
         step("2. Pop flower hood");
@@ -77,9 +96,27 @@ public class Scenario3Auto extends BioBuzzAutoBase {
         robot.flowerArms.setStage(FlowerArms.Stage.UP);
         waitSeconds(FLOWER_ARM_SETTLE_SECONDS);
 
-        // 7. Launch catapult and pull it back down.
-        step("7. Launch collected pollen");
-        launchCatapult();
+        // 7. Launch catapult and pull it back down - at whichever of our CELLS is UP (see the class comment).
+        step("7. Check far cell");
+        HiveVision.CellState farState = lookAt(farCell(), VISION_WAIT_SECONDS);
+
+        if (farState == HiveVision.CellState.DOWN) {
+            if (REROUTE_TO_START_CELL && autoSeconds() <= REROUTE_DEADLINE_SECONDS) {
+                step("7b. Far cell DOWN - back to start cell");
+                followPath(paths().returnToStart(), RETURN_SPEED);
+                step("7b. Launch at start cell");
+                launchAtCell(startCell, 0);
+                if (autoSeconds() <= PARK_DEADLINE_SECONDS) {
+                    step("8b. Park");
+                    followPath(new Scenario1Path(mirrored()).path1(), PATH3_SPEED);
+                }
+                return;
+            }
+            step("7. Far cell DOWN - keeping pollen");
+        } else {
+            step("7. Launch collected pollen");
+            launchAtCell(farCell(), 0);   // UP: aims first; UNKNOWN: launches where it is
+        }
 
         // 8. Run Path3.
         step("8. Path3");

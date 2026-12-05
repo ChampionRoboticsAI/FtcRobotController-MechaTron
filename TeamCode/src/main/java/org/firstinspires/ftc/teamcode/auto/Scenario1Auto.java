@@ -11,6 +11,10 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
  * preloaded Pollen. The INIT telemetry shows the pose the robot thinks it is at.
  * Use "BioBuzz: Scenario 1 (Mirrored)" from the other alliance side: the path is flipped across the field centerline.
  *
+ * Alliances: the field is rotationally symmetric, so this SAME OpMode is correct for RED (back on the
+ * audience wall) and BLUE (back on the far wall): in both cases the robot starts 58.5 in. from its own
+ * alliance wall, facing its UP CELL. The Limelight picks the alliance from the tags during INIT.
+ *
  * Tuning values are at the top of this class and in subsystems/Catapult.java (launch timing).
  */
 @Autonomous(name = "BioBuzz: Scenario 1", group = "BioBuzz", preselectTeleOp = "BioBuzz: TeleOp")
@@ -42,9 +46,10 @@ public class Scenario1Auto extends BioBuzzAutoBase {
 
     @Override
     protected void runRoutine() {
-        // 1. Launch catapult, then pull it back down (launchCatapult() does both and waits until it is down).
+        // 1. Launch catapult, then pull it back down. The Limelight first checks the CELL in front is UP and
+        //    squares the robot up at the calibrated shot distance (launchAtCell; see LIMELIGHT.md).
         step("1. Launch preload");
-        launchCatapult();
+        launchAtCell(startCell, 0);
 
         // 2. Run intake in reverse so the flower hood can pop up, then run it forward continuously.
         step("2. Pop flower hood");
