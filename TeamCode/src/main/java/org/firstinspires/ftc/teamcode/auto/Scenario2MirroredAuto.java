@@ -8,7 +8,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
  * Place the robot at the mirrored start pose (x 84.9, y 134.8, facing 270 deg).
  * Note: the field is rotationally symmetric, so this mirrored route does not end in a LOADING ZONE (see LIMELIGHT.md).
  */
-@Autonomous(name = "BioBuzz: Scenario 2 (Mirrored)", group = "BioBuzz", preselectTeleOp = "BioBuzz: TeleOp")
+@Autonomous(name = "🤖 BioBuzz: Scenario 2 (Mirrored)", group = "BioBuzz", preselectTeleOp = "🎮 BioBuzz: TeleOp")
 public class Scenario2MirroredAuto extends Scenario2Auto {
 
     @Override

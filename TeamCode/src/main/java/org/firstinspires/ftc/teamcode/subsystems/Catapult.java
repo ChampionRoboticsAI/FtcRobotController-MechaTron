@@ -33,19 +33,28 @@ public class Catapult {
     public static double LAUNCH_SECONDS    = 0.6;
     public static double PULL_DOWN_SECONDS = 0.8;
 
-    // TeleOp auto return: after the launch button is released, wait this long, then pull the arm
-    // down for PULL_DOWN_SECONDS automatically (no need to press the down button). TODO: tune on the robot.
-    public static double AUTO_DOWN_DELAY_SECONDS = 2.0;
+    // TeleOp auto return (all times measured from when the launch button was PRESSED):
+    //  - The arm always gets at least LAUNCH_SECONDS of launch power, so a short tap still reaches the top
+    //    instead of being pulled down mid-swing.
+    //  - After the launch button is released, wait AUTO_DOWN_DELAY_SECONDS (ball clears the arm, arm settles
+    //    on its stop), then pull down for PULL_DOWN_SECONDS. Keep >= ~0.15 s; check with a slow-motion video.
+    //  - If the launch button is held longer than MAX_UP_SECONDS, the arm is pulled down anyway. Release and
+    //    press again to launch again.
+    // TODO: tune on the robot.
+    public static double AUTO_DOWN_DELAY_SECONDS = 0.3;
+    public static double MAX_UP_SECONDS = 0.8;
 
     private final DcMotor left;
     private final DcMotor right;
     private final ElapsedTime sequenceTimer = new ElapsedTime();
-    private final ElapsedTime autoDownTimer = new ElapsedTime();
+    private final ElapsedTime launchPressTimer = new ElapsedTime();
 
     private Mode mode = Mode.IDLE;
     private boolean sequenceRunning = false;
     private boolean used = false;   // No hold power until the arm has been moved once.
     private boolean autoDownPending = false;
+    private double autoDownStartAt = 0.0;   // launchPressTimer time at which the pull-down starts.
+    private boolean launchLocked = false;   // Launch button held past MAX_UP_SECONDS; ignored until released.
     private boolean lastLaunchButton = false;
 
     public Catapult(HardwareMap hardwareMap) {
@@ -65,31 +74,53 @@ public class Catapult {
      * TeleOp control, call every loop. Down wins if both are pressed (as in the Everybot code).
      * Neither pressed: HOLD once the catapult has been used, otherwise IDLE so it stays in its start position.
      * Pressing either button cancels a running {@link #launch()} sequence.
-     * Releasing the launch button starts an automatic return: after AUTO_DOWN_DELAY_SECONDS the arm is
-     * pulled down for PULL_DOWN_SECONDS, then held. Pressing either button cancels the automatic return.
+     * Automatic return after a launch (times from the press): launch power for at least LAUNCH_SECONDS,
+     * then AUTO_DOWN_DELAY_SECONDS after release (or at MAX_UP_SECONDS if still held) the arm is pulled
+     * down for PULL_DOWN_SECONDS, then held. Pressing either button again cancels the automatic return.
      */
     public void manual(boolean launchButton, boolean downButton) {
-        if (lastLaunchButton && !launchButton && !downButton) {
-            autoDownPending = true;
-            autoDownTimer.reset();
-        }
+        boolean pressed = launchButton && !lastLaunchButton;
+        boolean released = !launchButton && lastLaunchButton;
         lastLaunchButton = launchButton;
+
+        if (pressed) {
+            launchPressTimer.reset();
+            launchLocked = false;
+        }
+        if (released && !launchLocked && !downButton) {
+            autoDownPending = true;
+            autoDownStartAt = Math.max(launchPressTimer.seconds() + AUTO_DOWN_DELAY_SECONDS, LAUNCH_SECONDS);
+        }
 
         if (downButton) {
             sequenceRunning = false;
             autoDownPending = false;
             setMode(Mode.DOWN);
-        } else if (launchButton) {
+            return;
+        }
+
+        if (launchButton && !launchLocked) {
             sequenceRunning = false;
-            autoDownPending = false;
-            setMode(Mode.UP);
-        } else if (sequenceRunning) {
+            if (launchPressTimer.seconds() < MAX_UP_SECONDS) {
+                autoDownPending = false;
+                setMode(Mode.UP);
+                return;
+            }
+            // Held too long: pull the arm down now, and ignore the button until it is released.
+            launchLocked = true;
+            autoDownPending = true;
+            autoDownStartAt = MAX_UP_SECONDS;
+        }
+
+        if (sequenceRunning) {
             // update() drives the launch sequence.
         } else if (autoDownPending) {
-            double t = autoDownTimer.seconds();
-            if (t < AUTO_DOWN_DELAY_SECONDS) {
+            double t = launchPressTimer.seconds();
+            if (t < LAUNCH_SECONDS) {
+                setMode(Mode.UP);       // Short tap: finish the swing to the top.
+            } else if (t < autoDownStartAt) {
                 setMode(Mode.HOLD);
-            } else if (t < AUTO_DOWN_DELAY_SECONDS + PULL_DOWN_SECONDS) {
+            } else if (t < autoDownStartAt + PULL_DOWN_SECONDS) {
                 setMode(Mode.DOWN);
             } else {
                 autoDownPending = false;

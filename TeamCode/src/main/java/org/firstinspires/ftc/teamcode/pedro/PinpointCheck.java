@@ -19,7 +19,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
  *
  * Gamepad1 A: reset position and recalibrate the IMU (keep the robot still for ~0.25 s).
  */
-@TeleOp(name = "Pinpoint Check", group = "Pedro")
+@TeleOp(name = "🔧 Pinpoint Check", group = "Pedro")
 public class PinpointCheck extends LinearOpMode {
 
     @Override

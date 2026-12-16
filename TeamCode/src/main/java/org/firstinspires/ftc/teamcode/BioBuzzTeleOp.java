@@ -43,6 +43,7 @@ import org.firstinspires.ftc.teamcode.vision.ShotTarget;
  *  neither RB nor RT     catapult HOLD: small power keeps the arm down against the rubber band
  *                        (IDLE, no power, at start until RB or RT is first pressed)
  *  RB released           catapult pulls itself DOWN automatically after Catapult.AUTO_DOWN_DELAY_SECONDS
+ *                        (a tap still gets a full launch; held past Catapult.MAX_UP_SECONDS it comes down anyway)
  *  A / Cross (press)     flower arms one stage OUT: UP -> BLOCK (60 deg) -> FLAT (90 deg)
  *  B / Circle (press)    flower arms one stage IN:  FLAT -> BLOCK -> UP
  *                        (arms go to UP when TeleOp starts; positions are in subsystems/FlowerArms.java)
@@ -62,7 +63,7 @@ import org.firstinspires.ftc.teamcode.vision.ShotTarget;
  * catapult motors turn the arm the same way before holding any button down.
  */
 
-@TeleOp(name="BioBuzz: TeleOp", group="BioBuzz")
+@TeleOp(name="🎮 BioBuzz: TeleOp", group="BioBuzz")
 public class BioBuzzTeleOp extends LinearOpMode {
 
     // Fraction of full power used while slow mode is on.

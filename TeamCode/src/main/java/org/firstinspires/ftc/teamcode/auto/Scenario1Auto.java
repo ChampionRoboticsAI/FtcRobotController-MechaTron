@@ -17,7 +17,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
  *
  * Tuning values are at the top of this class and in subsystems/Catapult.java (launch timing).
  */
-@Autonomous(name = "BioBuzz: Scenario 1", group = "BioBuzz", preselectTeleOp = "BioBuzz: TeleOp")
+@Autonomous(name = "🤖 BioBuzz: Scenario 1", group = "BioBuzz", preselectTeleOp = "🎮 BioBuzz: TeleOp")
 public class Scenario1Auto extends BioBuzzAutoBase {
 
     /** Step 2: how long the intake runs in reverse so the flower hood pops up. */

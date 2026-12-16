@@ -29,7 +29,7 @@ import org.firstinspires.ftc.teamcode.subsystems.FlowerArms;
  *    If "+" moves an arm inward, flip LEFT_DIRECTION / RIGHT_DIRECTION in FlowerArms.java and calibrate again.
  * 5. Redeploy, run this again and press R1 to check BLOCK (60 deg) and FLAT (90 deg).
  */
-@TeleOp(name = "BioBuzz: Flower Arm Calibration", group = "BioBuzz Test")
+@TeleOp(name = "🔧 BioBuzz: Flower Arm Calibration", group = "BioBuzz Test")
 public class FlowerArmCalibration extends LinearOpMode {
 
     static final double START_POSITION = 0.50;

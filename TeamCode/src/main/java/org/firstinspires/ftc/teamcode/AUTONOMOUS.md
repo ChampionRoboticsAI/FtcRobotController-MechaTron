@@ -109,7 +109,7 @@ If the robot runs out of time, the routine stops itself at 29.5 s (no powered mo
 
 ### Adding a new scenario
 
-1. Create `auto/ScenarioNAuto.java` extending `BioBuzzAutoBase`, with `@Autonomous(name = "BioBuzz: Scenario N", group = "BioBuzz", preselectTeleOp = "BioBuzz: TeleOp")`.
+1. Create `auto/ScenarioNAuto.java` extending `BioBuzzAutoBase`, with `@Autonomous(name = "🤖 BioBuzz: Scenario N", group = "BioBuzz", preselectTeleOp = "🎮 BioBuzz: TeleOp")`.
 2. Put its paths in `auto/ScenarioNPath.java`, copying the structure of `Scenario1Path.java` (constructor takes `mirrored`, poses built with `pose(...)`, a `start()` method).
 3. Write the steps in `runRoutine()` using: `step("name")`, `forward(in)`, `back(in)`, `strafeLeft(in)`, `strafeRight(in)`, `move(forwardIn, leftIn, maxSpeed)`, `turnLeft(deg)`, `turnRight(deg)`, `driveTo(pose, maxSpeed)`, `followPath(path)` / `followPath(path, maxSpeed)` for Visualizer paths, `launchCatapult()`, `waitSeconds(s)`, `waitUntil(condition, timeout)`, and the mechanisms on `robot` (`robot.intake`, `robot.catapult`, `robot.flowerArms`).
 4. For the other side of the field, add a subclass that overrides `mirrored()` to return `true`. Relative moves (strafes and turns) are mirrored automatically. Field paths are mirrored by the `pose(x, y, heading)` helper in the path file, which flips x -> 144 - x and heading -> 180 - heading.
