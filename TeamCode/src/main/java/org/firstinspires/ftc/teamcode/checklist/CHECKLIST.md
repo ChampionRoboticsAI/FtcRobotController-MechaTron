@@ -13,12 +13,10 @@ Make sure the team goes through this checklist 15 minutes before each game.
 - Flower arm mechanism is secure
 - IMPORTANT: All hex shaft inner and outer collars are secure.
 - Runnerbands on all intake rollers are intact.
-- Rubberbands on side of flower hood are intact.
-- Rubberbands on flower hood top flap are intact.
 - Rubberband on catapult arms are intact and equal on both sides.
 - Catapult mechanism is intact.
 - All REV chains are intact and on the sprockets.
-- The foam on crossbar for nectar intack to flower hood is intact.
+- The foam on crossbar for nectar intake is intact.
 - All electrical cables and connections are intact.
 - Battery is fully charged and secured in the slot on back of the robot.
 - Hopper area is clean and intact.
@@ -60,7 +58,7 @@ Make sure the team goes through this checklist right after each game.
 - 5-minute drive team debrief: what worked and what did not.
 - Review penalties with the drive coach; ask the Head Referee right away if unclear.
 - Re-check wheels, hex shaft collars and chains for loosening.
-- Check all rubber bands (intake, hood, catapult) for wear and replace.
+- Check all rubber bands (intake, catapult) for wear and replace.
 - Check for loose screws/bolts; feel motors for overheating.
 - Clean wheels, intake and hopper of debris.
 - If a disconnect or fault occurred, save the Robot Controller logs before restarting.

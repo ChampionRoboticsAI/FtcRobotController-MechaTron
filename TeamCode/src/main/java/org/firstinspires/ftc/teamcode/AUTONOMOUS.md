@@ -3,32 +3,31 @@
 ## Scenario 1
 Here are the steps for the scenario 1 autonomous game plan:
 
-1. Launch the catapult, then pull the catapult arm down
-2. Run the intake motors in reverse for 5 seconds so the flower hood can pop up. Then run the intake continuously in the forward direction
-3. Run Path1 from `Scenario1Path.java`
-4. Stop the intake
+1. Launch the catapult arm, then wait for the catapult arm to come down automatically
+2. Run Path1 from `Scenario1Path.java`
 
 ## Scenario 2
 Here are the steps for the scenario 2 autonomous game plan:
 
-1. Wait 10 seconds then launch the catapult, then pull the catapult arm down
-2. Run the intake motors in reverse for 5 seconds so the flower hood can pop up. Then run the intake continuously in the forward direction
+1. Read the april tag until the Hive Cell is UP or 15 seconds have elapsed.
+2. Launch the catapult arm, then wait for the catapult arm to come down automatically
 3. Run Path1 from `Scenario2Path.java`
-4. Stop the intake
 
 ## Scenario 3
 Here are the steps for the scenario 3 autonomous game plan:
 
-1. Launch the catapult, then pull the catapult arm down
-2. Run the intake motors in reverse for 5 seconds so the flower hood can pop up. Then run the intake continuously in the forward direction
-3. Move the flower arms down 90 degrees
-4. Run Path1 from `Scenario3Path.java`
+1. Launch the catapult arm, then wait for the catapult arm to come down automatically
+2. Move the flower arms down 90 degrees
+3. Run Path1 from `Scenario3Path.java`
+4. Run the intake continuously in the forward direction so the pollen can be pulled into the hopper
 5. Run Path2 from `Scenario3Path.java`
 6. Move the flower arms up 90 degrees
-7. Launch the catapult, then pull the catapult arm down
+7. Launch the catapult arm, then wait for the catapult arm to come down automatically
 8. Run Path3 from `Scenario3Path.java`
 
-In every scenario, "launch, then pull down" is one call, `launchCatapult()`. It runs the catapult's timed sequence (launch, pull down, hold) and waits until the arm is back down before the next step starts.
+In every scenario, "launch the catapult arm, then wait for it to come down" is one call, `launchCatapult()`. It runs the catapult's timed sequence (launch, pull down, hold) and waits until the arm is back down before the next step starts.
+
+The robot no longer has a flower hood, so no scenario runs the intake in reverse at the start. Only Scenario 3 uses the intake (forward, from step 4 until the routine ends).
 
 ## Limelight (vision) changes
 
@@ -37,7 +36,7 @@ Details, calibration and strategy are in [LIMELIGHT.md](LIMELIGHT.md). With no L
 - **INIT**: the camera reads the CELL straight ahead and sets the **alliance**. Override with D-pad left = RED / right = BLUE, and D-pad down = back to the camera. It also checks the robot faces the CELL the route expects (`Start check ... OK for this route`). The alliance carries over to TeleOp.
 - **Launches** use `launchAtCell(cell, angle)`: look, aim with the Limelight at `ShotTarget.SHOT_DISTANCE_IN`, then launch. If the CELL is **DOWN** the launch is skipped (no wasted POLLEN, no G417.C).
 - **Scenario 1**, step 1: `launchAtCell(startCell, 0)`.
-- **Scenario 2**, step 1: still waits `START_DELAY_SECONDS`. If the CELL in front was DOWN at START and turns UP (the partner TIPPED the HIVE), it launches right away. It waits up to `MAX_EXTRA_WAIT_SECONDS` more, then keeps the POLLEN if the CELL is still DOWN.
+- **Scenario 2**, steps 1-2: reads the AprilTags until the CELL in front is UP (the partner TIPPED the HIVE), then launches right away. If it is still not UP `MAX_WAIT_FOR_UP_SECONDS` (15 s) after START, it moves on: still DOWN means it keeps the POLLEN; no Limelight (UNKNOWN) means it launches anyway.
 - **Scenario 3**, step 7: if the far CELL is UP (the preload TIPPED the HIVE), it aims and launches there. If the far CELL is DOWN and `autoSeconds() <= REROUTE_DEADLINE_SECONDS`, it follows `Scenario3Path.returnToStart()`, launches at the start CELL, then parks with Scenario 1's Path1 if `autoSeconds() <= PARK_DEADLINE_SECONDS`. Otherwise it keeps the POLLEN and runs Path3. **Test `returnToStart()` at low speed (`RETURN_SPEED = 20`) before using it in a match.**
 
 ### Which OpMode for which start (the field is rotated 180° between alliances)
@@ -94,18 +93,18 @@ The paths are in Pedro Visualizer field coordinates (inches on the 144 x 144 fie
 
 1. **Pedro tuning must be finished.** The Foresight values in `pedro/Constants.java` are marked STALE; re-run the Foresight Tuner first, then the Line/Curve/Hold tests.
 2. **Catapult launch timing** (`subsystems/Catapult.java`): `LAUNCH_SECONDS` (arm reaches the top) and `PULL_DOWN_SECONDS` (arm back down). The same timing is used for every launch step.
-3. **Scenario knobs** (top of each `auto/ScenarioNAuto.java`): `HOOD_POP_SECONDS` (5 s), `FLOWER_ARM_SETTLE_SECONDS` (Scenario 3 only), and `PATH1_SPEED` / `PATH2_SPEED` / `PATH3_SPEED` (top speed in inches/second; lower one if the robot overshoots or pushes Pollen away).
+3. **Scenario knobs** (top of each `auto/ScenarioNAuto.java`): `MAX_WAIT_FOR_UP_SECONDS` (Scenario 2 only, 15 s), `FLOWER_ARM_SETTLE_SECONDS` (Scenario 3 only), and `PATH1_SPEED` / `PATH2_SPEED` / `PATH3_SPEED` (top speed in inches/second; lower one if the robot overshoots or pushes Pollen away).
 4. Test the route with the catapult and intake running at slow speed first, then full speed. Telemetry shows the current step, time, measured pose and target pose.
 
 ### Time budget (30 s AUTO)
 
-With the current timing, one launch takes about 1.4 s (`LAUNCH_SECONDS` 0.6 + `PULL_DOWN_SECONDS` 0.8) and the hood pop takes 5 s.
+With the current timing, one launch takes about 1.4 s (`LAUNCH_SECONDS` 0.6 + `PULL_DOWN_SECONDS` 0.8).
 
-- **Scenario 1:** launch and hood pop take about 6.5 s, leaving about 23 s for Path1 (about 105 in). Plenty of time.
-- **Scenario 2:** the 10 s start delay (`START_DELAY_SECONDS`), launch and hood pop take about 16.5 s, leaving about 13 s for Path1 (about 70 in, far wall to the red LOADING ZONE). Enough time, but shorten the delay if Path1 starts running out of time.
-- **Scenario 3:** the mechanism steps take about 9 s (launch, hood pop, two arm moves of 0.5 s, second launch), leaving about 21 s for the three paths (about 230 in of curved driving). This is tight.
+- **Scenario 1:** the launch takes about 1.5 s, leaving about 28 s for Path1 (about 105 in). Plenty of time.
+- **Scenario 2:** the wait for the CELL to turn UP (up to 15 s, `MAX_WAIT_FOR_UP_SECONDS`) and the launch take up to about 16.5 s, leaving about 13 s for Path1 (about 70 in, far wall to the red LOADING ZONE). Enough time, but lower `MAX_WAIT_FOR_UP_SECONDS` if Path1 starts running out of time.
+- **Scenario 3:** the mechanism steps take about 4 s (launch, two arm moves of 0.5 s, second launch), leaving about 26 s for the three paths (about 230 in of curved driving).
 
-If the robot runs out of time, the routine stops itself at 29.5 s (no powered movement into the TeleOp transition, rule G403). The quickest saving is the 5 s hood pop: overlap it with the first launch, or shorten it.
+If the robot runs out of time, the routine stops itself at 29.5 s (no powered movement into the TeleOp transition, rule G403).
 
 ### Adding a new scenario
 

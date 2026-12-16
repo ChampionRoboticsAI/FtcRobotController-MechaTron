@@ -29,10 +29,7 @@ import org.firstinspires.ftc.teamcode.vision.HiveVision;
 @Autonomous(name = "🤖 BioBuzz: Scenario 3", group = "BioBuzz", preselectTeleOp = "🎮 BioBuzz: TeleOp")
 public class Scenario3Auto extends BioBuzzAutoBase {
 
-    /** Step 2: how long the intake runs in reverse so the flower hood pops up. */
-    public static double HOOD_POP_SECONDS = 5.0;
-
-    /** Steps 3 and 6: time for the flower arm servos to reach their new stage. */
+    /** Steps 2 and 6: time for the flower arm servos to reach their new stage. */
     public static double FLOWER_ARM_SETTLE_SECONDS = 0.5;
 
     /**
@@ -68,24 +65,23 @@ public class Scenario3Auto extends BioBuzzAutoBase {
 
     @Override
     protected void runRoutine() {
-        // 1. Launch catapult, then pull it back down (launchCatapult() does both and waits until it is down).
+        // 1. Launch the catapult; launchCatapult() waits until the arm is back down.
         step("1. Launch preload");
         launchAtCell(startCell, 0);
 
-        // 2. Run intake in reverse so the flower hood can pop up, then run it forward continuously.
-        step("2. Pop flower hood");
-        robot.intake.out();
-        waitSeconds(HOOD_POP_SECONDS);
-        robot.intake.in();
-
-        // 3. Move the flower arm down 90 degrees.
-        step("3. Flower arms down");
+        // 2. Move the flower arm down 90 degrees.
+        step("2. Flower arms down");
         robot.flowerArms.setStage(FlowerArms.Stage.FLAT);
         waitSeconds(FLOWER_ARM_SETTLE_SECONDS);
 
-        // 4. Run Path1.
-        step("4. Path1");
+        // 3. Run Path1.
+        step("3. Path1");
         followPath(paths().path1(), PATH1_SPEED);
+
+        // 4. Run the intake forward continuously so the Pollen is pulled into the hopper
+        //    (it keeps running until the routine ends and robot.stop() is called).
+        step("4. Intake on");
+        robot.intake.in();
 
         // 5. Run Path2.
         step("5. Path2");

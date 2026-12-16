@@ -22,21 +22,11 @@ import org.firstinspires.ftc.teamcode.vision.HiveVision;
 @Autonomous(name = "🤖 BioBuzz: Scenario 2", group = "BioBuzz", preselectTeleOp = "🎮 BioBuzz: TeleOp")
 public class Scenario2Auto extends BioBuzzAutoBase {
 
-    /** Step 1: how long to wait after START before the first launch. */
-    public static double START_DELAY_SECONDS = 10.0;
-
     /**
-     * Step 1 (Limelight): this route starts facing our DOWN CELL, which only becomes UP once the
-     * alliance partner TIPS the HIVE. If the CELL is DOWN at START and the camera sees it turn UP during
-     * the delay, launch straight away (true) instead of waiting out the full delay.
+     * Step 1: this route starts facing our DOWN CELL, which only becomes UP once the alliance partner
+     * TIPS the HIVE. Read the AprilTags until the CELL is UP, or this many seconds after START.
      */
-    public static boolean LAUNCH_EARLY_WHEN_UP = true;
-
-    /** Step 1 (Limelight): after the delay, keep waiting up to this long for the CELL to turn UP, then give up and keep the POLLEN. */
-    public static double MAX_EXTRA_WAIT_SECONDS = 3.0;
-
-    /** Step 2: how long the intake runs in reverse so the flower hood pops up. */
-    public static double HOOD_POP_SECONDS = 5.0;
+    public static double MAX_WAIT_FOR_UP_SECONDS = 15.0;
 
     /**
      * Top speed (inches/second) for Path1. FULL_SPEED by default; lower it (e.g. 25) if the
@@ -67,37 +57,20 @@ public class Scenario2Auto extends BioBuzzAutoBase {
 
     @Override
     protected void runRoutine() {
-        // 1. Wait, then launch catapult and pull it back down. With the Limelight, the wait ends early if the
-        //    CELL in front turns UP (partner TIPPED the HIVE), and the launch is skipped if it never does
-        //    (LAUNCHING into a DOWN CELL scores nothing and risks G417.C).
-        step("1. Start delay");
-        // Only end the delay early if the CELL was DOWN at START and then TIPPED to UP.
-        if (LAUNCH_EARLY_WHEN_UP && cellState(startCell) == HiveVision.CellState.DOWN) {
-            waitUntil(() -> cellState(startCell) == HiveVision.CellState.UP,
-                    START_DELAY_SECONDS);
-        } else {
-            waitSeconds(START_DELAY_SECONDS);
-        }
-        if (cellState(startCell) == HiveVision.CellState.DOWN) {
-            step("1. Waiting for " + startCell.label + " to turn UP");
-            waitUntil(() -> cellState(startCell) != HiveVision.CellState.DOWN,
-                    MAX_EXTRA_WAIT_SECONDS);
-        }
-        step("1. Launch preload");
-        launchAtCell(startCell, 0);
+        // 1. Read the AprilTags until the CELL in front is UP (partner TIPPED the HIVE), or
+        //    MAX_WAIT_FOR_UP_SECONDS have passed since START. Without a Limelight the state stays UNKNOWN,
+        //    so this waits the full time.
+        step("1. Waiting for " + startCell.label + " to turn UP");
+        waitUntil(() -> cellState(startCell) == HiveVision.CellState.UP,
+                MAX_WAIT_FOR_UP_SECONDS - autoSeconds());
 
-        // 2. Run intake in reverse so the flower hood can pop up, then run it forward continuously.
-        step("2. Pop flower hood");
-        robot.intake.out();
-        waitSeconds(HOOD_POP_SECONDS);
-        robot.intake.in();
+        // 2. Launch the catapult; launchCatapult() waits until the arm is back down. launchAtCell skips
+        //    the launch if the CELL is still DOWN (LAUNCHING into a DOWN CELL scores nothing and risks G417.C).
+        step("2. Launch preload");
+        launchAtCell(startCell, 0);
 
         // 3. Run Path1.
         step("3. Path1");
         followPath(paths().path1(), PATH1_SPEED);
-
-        // 4. Stop the intake.
-        step("4. Stop intake");
-        robot.intake.stop();
     }
 }
