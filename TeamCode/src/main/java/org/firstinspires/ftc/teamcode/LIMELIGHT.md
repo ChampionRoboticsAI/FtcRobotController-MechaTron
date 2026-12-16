@@ -2,7 +2,7 @@
 
 We have connected a LimeLight 3A vision camera to USB 3.0 port on the REV Control Hub.
 
-Mounting (measured): the robot is a 17.5 in. cube. The camera is on the front (the side the catapult shoots from), 3 in. from the left side, about 16 in. above the tiles, tilted **up 40°**.
+Mounting (measured): the robot is a 17.5 in. cube. The camera is on the front (the side the catapult shoots from), **centred left to right**, 5.5 in. ahead of the robot centre, 16.5 in. above the tiles, tilted **up 46°**. (It was moved here from 3 in. from the left side, tilted up 40°, when the flower hood was removed.)
 
 ## Objective
 
@@ -95,8 +95,10 @@ The game is decided by **TIPS** (20 pts each, plus RPs at 4 and 7). Vision raise
 
 ## 4. Hardware setup
 
-1. **Mounting**: front of the robot, on the catapult side. Use 2+ M3/M4 screws into the 3A's threaded holes, or #10 bolts with nylock nuts through the body. It must not move: a 1° change in tilt moves the computed height by about 1 in. at 50 in.
-2. **Tilt**: 40° up (current). The 3A's vertical field of view is 42°, so it sees from 19° to 61° above level. At the shot distance (~50 in.) the UP CELL is near the middle of the image and the DOWN CELL near the bottom.
+1. **Mounting**: front middle of the robot, on the catapult side. Use 2+ M3/M4 screws into the 3A's threaded holes, or #10 bolts with nylock nuts through the body. It must not move: a 1° change in tilt moves the computed height by about 1 in. at 50 in.
+2. **Tilt**: 46° up (current). The 3A's vertical field of view is 42°, so it sees from 25° to 67° above level. At the shot distance (~50 in.) the UP CELL is in the lower half of the image.
+   - The DOWN CELL is **below the bottom of the image** at the shot distance. It only comes into view when the robot centre is closer than about 37-47 in. That is fine for scoring, because seeing the UP CELL tells you both CELLs of that HIVE.
+   - Far away, the UP CELL's lowest tags leave the bottom of the image beyond about 70 in. from the robot centre (it was about 94 in. at 40°). If sightings drop out from far away, lower the tilt and update `CAMERA_PITCH_DEG`.
 3. **Cable**: USB-C (camera) to USB-A in the Control Hub's **blue USB 3.0** port. Strain-relieve it with a zip tie so the plug cannot work loose; a loose plug drops the camera in the middle of a match. Nothing else is needed: the 3A is powered over USB (4 W max).
 4. **Heat**: the 3A's case is its heatsink and gets hot by design. Keep airflow around it and don't wrap it.
 
@@ -158,10 +160,10 @@ In `vision/HiveVision.java` (top of the class):
 
 | Constant | Value | Measure |
 |---|---|---|
-| `CAMERA_FORWARD_IN` | 3.75 (measured) | Centre of the lens ahead of the robot centre (the robot centre is 8.75 in. behind the front face) |
-| `CAMERA_LEFT_IN` | 6.25 (measured) | Centre of the **lens** left of the robot's centreline (not the edge of the case) |
-| `CAMERA_HEIGHT_IN` | 17.0 (measured) | Centre of the lens above the tiles |
-| `CAMERA_PITCH_DEG` | 40.0 | Up from level; check with a phone inclinometer on the camera face |
+| `CAMERA_FORWARD_IN` | 5.5 (measured) | Centre of the lens ahead of the robot centre (the robot centre is 8.75 in. behind the front face) |
+| `CAMERA_LEFT_IN` | 0.0 (measured, front middle) | Centre of the **lens** left of the robot's centreline (not the edge of the case) |
+| `CAMERA_HEIGHT_IN` | 16.5 (measured) | Centre of the lens above the tiles |
+| `CAMERA_PITCH_DEG` | 46.0 | Up from level; check with a phone inclinometer on the camera face |
 | `CAMERA_YAW_DEG` | 0.0 | Camera turned left (+) or right (-). Calibrate it with section 6.1 if the robot lines up beside the CELL |
 
 ## 6. Calibrate on the field (about 15 minutes, nothing moves)
@@ -202,7 +204,7 @@ Run **BioBuzz: Limelight Vision Test** (TeleOp list, group *BioBuzz Test*).
 
 1. Make sure the Limelight is screwed tight and cannot wobble.
 2. Look at it from the front: it must not be tilted sideways (roll). The code assumes it is level side to side.
-3. Check the up tilt with a phone inclinometer on the camera face. It should match `CAMERA_PITCH_DEG` (40).
+3. Check the up tilt with a phone inclinometer on the camera face. It should match `CAMERA_PITCH_DEG` (46).
 
 #### Step 2: Measure the lens position
 

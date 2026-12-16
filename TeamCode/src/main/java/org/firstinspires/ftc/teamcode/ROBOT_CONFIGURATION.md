@@ -59,7 +59,7 @@ Pedro Pathing [Tuning](https://pedropathing.com/docs/pathing/tuning)
 
 - USB Ports
   - USB 3.0: [LimeLight 3A Camera](https://docs.limelightvision.io/docs/docs-limelight/getting-started/limelight-3a). Driver Hub configuration: `Ethernet Device`, name `limelight` (`HiveVision.DEVICE_NAME`). Pipeline 0 = AprilTag. Setup in [LIMELIGHT.md](LIMELIGHT.md)
-    - Mounted on the front (catapult side), 3 in. from the left side, about 16 in. above the tiles, tilted up 40°
+    - Mounted on the front (catapult side), centred left to right, 5.5 in. ahead of the robot centre, 16.5 in. above the tiles, tilted up 46°
 
 
 ## Expansion Hub port mapping

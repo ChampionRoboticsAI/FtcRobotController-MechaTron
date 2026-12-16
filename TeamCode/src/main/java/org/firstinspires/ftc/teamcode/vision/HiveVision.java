@@ -47,9 +47,9 @@ public class HiveVision {
     public static int POLL_RATE_HZ = 100;
 
     // ----- Camera mount (robot is a 17.5 in. cube; robot centre = middle of the frame, on the tiles) -----
-    /** Lens ahead of the robot centre (inches). TODO measure: ~8 if the lens is at the front face. */
+    /** Lens ahead of the robot centre (inches). Measured; the front face is 8.75 in. ahead of centre. */
     public static double CAMERA_FORWARD_IN = 5.5;
-    /** Lens left of the robot centre (inches): 3 in. from the left side of a 17.5 in. robot = 5.75. */
+    /** Lens left (+) / right (-) of the robot centreline (inches). Measured: front middle mount = 0. */
     public static double CAMERA_LEFT_IN = 0;
     /** Lens above the tiles (inches). */
     public static double CAMERA_HEIGHT_IN = 16.5;
