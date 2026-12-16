@@ -63,7 +63,7 @@ import org.firstinspires.ftc.teamcode.vision.ShotTarget;
  * catapult motors turn the arm the same way before holding any button down.
  */
 
-@TeleOp(name="BioBuzz: TeleOp", group="BioBuzz")
+@TeleOp(name="🎮 BioBuzz: TeleOp", group="BioBuzz")
 public class BioBuzzTeleOp extends LinearOpMode {
 
     // Fraction of full power used while slow mode is on.

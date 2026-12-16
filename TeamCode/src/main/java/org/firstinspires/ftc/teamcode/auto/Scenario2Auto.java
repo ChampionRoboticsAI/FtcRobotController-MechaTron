@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.vision.HiveVision;
  *
  * Tuning values are at the top of this class and in subsystems/Catapult.java (launch timing).
  */
-@Autonomous(name = "BioBuzz: Scenario 2", group = "BioBuzz", preselectTeleOp = "BioBuzz: TeleOp")
+@Autonomous(name = "🤖 BioBuzz: Scenario 2", group = "BioBuzz", preselectTeleOp = "🎮 BioBuzz: TeleOp")
 public class Scenario2Auto extends BioBuzzAutoBase {
 
     /** Step 1: how long to wait after START before the first launch. */

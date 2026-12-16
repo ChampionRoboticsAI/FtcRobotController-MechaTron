@@ -25,7 +25,7 @@ import org.firstinspires.ftc.teamcode.vision.ShotTarget;
  *   4. Put the robot where the preload shot scores; copy "dist" into ShotTarget.SHOT_DISTANCE_IN.
  *   5. With 2+ tags of one CELL in view, "order check" must say OK; otherwise flip HiveVision.TAG_ORDER_SIGN.
  */
-@TeleOp(name = "BioBuzz: Limelight Vision Test", group = "BioBuzz Test")
+@TeleOp(name = "🔧 BioBuzz: Limelight Vision Test", group = "BioBuzz Test")
 public class LimelightVisionTest extends LinearOpMode {
 
     @Override
