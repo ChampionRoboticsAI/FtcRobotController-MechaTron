@@ -27,6 +27,8 @@ public class Scenario3Path {
     private final Pose point2Control2;
     private final Pose point3;
     private final Pose point3Control1;
+    private final Pose returnControl1;
+    private final Pose returnControl2;
 
     public Scenario3Path(boolean mirrored) {
         this.mirrored = mirrored;
@@ -38,6 +40,12 @@ public class Scenario3Path {
         point2Control2 = pose(60.231, 106.0672, 0);
         point3         = pose(9.9947, 111.1698, -177.6194);
         point3Control1 = pose(36.2714, 112.2622, 0);
+
+        // Limelight fallback route (not from the Visualizer): from point2 back to the start shot spot,
+        // down the lane between our alliance wall and the HIVE frame (frame spans x 47-97, y 52-92).
+        // x = 26 keeps the 17.5 in. robot clear of the wall FLOWER and the frame. Check it at low speed first.
+        returnControl1 = pose(26, 124, 0);
+        returnControl2 = pose(26, 30, 0);
 
         // Path2 drives in reverse (back of the robot leading). Make Path1 END facing exactly the way
         // Path2 STARTS, so the robot does not turn when switching paths. That heading points from
@@ -73,5 +81,13 @@ public class Scenario3Path {
     /** Holds point3's heading the whole way. */
     public Path path3() {
         return Paths.curve(point2, point3Control1, point3).constant(point3);
+    }
+
+    /**
+     * Limelight fallback: from the end of Path2 back to the start pose (facing the start CELL again),
+     * used when the far CELL is DOWN. Turns gradually from point2's heading to the start heading.
+     */
+    public Path returnToStart() {
+        return Paths.curve(point2, returnControl1, returnControl2, start).linear(point2, start);
     }
 }

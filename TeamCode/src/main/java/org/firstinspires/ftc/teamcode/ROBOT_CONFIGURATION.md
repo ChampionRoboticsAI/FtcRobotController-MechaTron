@@ -57,6 +57,9 @@ Pedro Pathing [Tuning](https://pedropathing.com/docs/pathing/tuning)
     - Pinpoint Y port: strafe pod, wheel perpendicular to the drive direction (4-Bar Odometry Pod)
     - Heading comes from the Pinpoint's own IMU, so the Control Hub internal IMU is not used by Pedro
 
+- USB Ports
+  - USB 3.0: [LimeLight 3A Camera](https://docs.limelightvision.io/docs/docs-limelight/getting-started/limelight-3a). Driver Hub configuration: `Ethernet Device`, name `limelight` (`HiveVision.DEVICE_NAME`). Pipeline 0 = AprilTag. Setup in [LIMELIGHT.md](LIMELIGHT.md)
+    - Mounted on the front (catapult side), 3 in. from the left side, about 16 in. above the tiles, tilted up 40°
 
 
 ## Expansion Hub port mapping
