@@ -58,11 +58,14 @@ All controls are on **gamepad1**, a PlayStation DualSense (wired). Gamepad2 is n
 
 - **Start of TeleOp:** the catapult is **IDLE** (no power, braked) so it stays in its initial position.
   Holding power only begins after R1 or R2 is pressed for the first time.
-- **Hold R1 until the arm reaches the top.** Releasing early switches to hold power, which pulls the arm back down mid-swing.
+- **A tap of R1 is a full launch.** The arm always gets at least 0.6 s of launch power
+  (`Catapult.LAUNCH_SECONDS`), so releasing early no longer pulls it down mid-swing.
 - **R2 wins** if both R1 and R2 are pressed.
-- **Automatic return:** 2 seconds after R1 is released, the arm is pulled down at full power for 0.8 s
-  (`Catapult.PULL_DOWN_SECONDS`), then hold power keeps it down. No need to press R2.
-  Pressing R1 or R2 during the wait cancels the automatic return; R2 still works any time.
+- **Automatic return:** 0.3 s after R1 is released (`Catapult.AUTO_DOWN_DELAY_SECONDS`), the arm is pulled
+  down at full power for 0.8 s (`Catapult.PULL_DOWN_SECONDS`), then hold power keeps it down. No need to press R2.
+- **Holding R1 does not keep the arm up.** After 0.8 s (`Catapult.MAX_UP_SECONDS`) the arm comes down even if
+  R1 is still held. Release R1 and press it again to launch again.
+- Pressing R1 or R2 during the automatic return cancels it; R2 still works any time.
 
 ## Flower Arms
 
@@ -149,7 +152,8 @@ These constants are at the top of `BioBuzzTeleOp.java` (`SLOW_MODE_SCALE`), `sub
 | `Catapult.UP_POWER` | -1.0 | Launch power (already maximum) |
 | `Catapult.DOWN_POWER` | 1.0 | R2 return power |
 | `Catapult.HOLD_POWER` | 0.2 | Power that keeps the arm down against the rubber bands |
-| `Catapult.AUTO_DOWN_DELAY_SECONDS` | 2.0 | Wait after releasing R1 before the arm is pulled down automatically |
+| `Catapult.AUTO_DOWN_DELAY_SECONDS` | 0.3 | Wait after releasing R1 before the arm is pulled down automatically (keep ≥ 0.15) |
+| `Catapult.MAX_UP_SECONDS` | 0.8 | Longest the arm stays up while R1 is held before it is pulled down anyway |
 
 Flower arm positions are in `subsystems/FlowerArms.java`:
 
