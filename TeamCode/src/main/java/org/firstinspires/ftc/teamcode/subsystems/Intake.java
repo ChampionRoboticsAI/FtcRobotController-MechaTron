@@ -29,7 +29,7 @@ public class Intake {
         setPower(IN_POWER);
     }
 
-    /** Push game pieces out (also pops the flower hood up). */
+    /** Push game pieces out. */
     public void out() {
         setPower(OUT_POWER);
     }

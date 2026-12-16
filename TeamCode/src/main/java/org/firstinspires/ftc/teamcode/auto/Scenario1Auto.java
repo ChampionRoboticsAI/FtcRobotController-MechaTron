@@ -20,9 +20,6 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 @Autonomous(name = "🤖 BioBuzz: Scenario 1", group = "BioBuzz", preselectTeleOp = "🎮 BioBuzz: TeleOp")
 public class Scenario1Auto extends BioBuzzAutoBase {
 
-    /** Step 2: how long the intake runs in reverse so the flower hood pops up. */
-    public static double HOOD_POP_SECONDS = 5.0;
-
     /**
      * Top speed (inches/second) for Path1. FULL_SPEED by default; lower it (e.g. 25) if the
      * robot overshoots, or if Pollen is pushed away instead of picked up.
@@ -46,23 +43,13 @@ public class Scenario1Auto extends BioBuzzAutoBase {
 
     @Override
     protected void runRoutine() {
-        // 1. Launch catapult, then pull it back down. The Limelight first checks the CELL in front is UP and
+        // 1. Launch the catapult; launchCatapult() waits until the arm is back down. The Limelight first checks the CELL in front is UP and
         //    squares the robot up at the calibrated shot distance (launchAtCell; see LIMELIGHT.md).
         step("1. Launch preload");
         launchAtCell(startCell, 0);
 
-        // 2. Run intake in reverse so the flower hood can pop up, then run it forward continuously.
-        step("2. Pop flower hood");
-        robot.intake.out();
-        waitSeconds(HOOD_POP_SECONDS);
-        robot.intake.in();
-
-        // 3. Run Path1.
-        step("3. Path1");
+        // 2. Run Path1.
+        step("2. Path1");
         followPath(paths().path1(), PATH1_SPEED);
-
-        // 4. Stop the intake.
-        step("4. Stop intake");
-        robot.intake.stop();
     }
 }

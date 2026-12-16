@@ -60,7 +60,7 @@ The FTC BioBuzz season theme has AprilTags attached to four hives on the field. 
 
 1. **The "Mirrored" autonomous routes are wrong for this field.** They flip x only (mirror), but the field is rotated 180° between alliances. Example: Scenario 1 (Mirrored) ends at x 132, y 94, but the other alliance's LOADING ZONE is on the opposite wall half, so it misses AUTO PARK (5 pts) and the SWARM RP. Mirrored Scenario 1 also launches its preload at a DOWN CELL.
 2. **The originals already work for both alliances.** Because of the 180° symmetry, the same route is correct for RED from the audience wall and for BLUE from the far wall. So no "Rotated" copies are needed; see the placement table in section 5.
-3. **Scenario 2** waited 10 s and then launched at a CELL that starts DOWN. That only scores if the partner tipped the HIVE first. It now waits for the CELL to turn UP (and launches as soon as it does), or keeps the POLLEN.
+3. **Scenario 2** waited 10 s and then launched at a CELL that starts DOWN. That only scores if the partner tipped the HIVE first. It now reads the tags until the CELL turns UP (and launches as soon as it does), for up to 15 s after START, or keeps the POLLEN.
 4. **Scenario 3** launched its collected POLLEN at the far CELL, which starts DOWN. It now checks first and picks the CELL that is UP.
 
 ## 3. Strategy for Meet 3
@@ -89,7 +89,6 @@ The game is decided by **TIPS** (20 pts each, plus RPs at 4 and 7). Vision raise
 - INIT tells the drive team the alliance and whether the robot is facing the CELL this route expects. This catches a wrong OpMode or wrong placement before the match.
 
 **Other ideas (not coded yet; test before using):**
-- In Scenario 2, run the 5 s flower-hood pop **during** the 10 s start delay instead of after the launch, to get about 5 s back for Path1. Only do this if popping the hood does not get in the way of the catapult.
 - Find out on the practice field **how many POLLEN it takes to TIP** a CELL. That number decides whether 4 preload POLLEN can tip the HIVE in AUTO.
 - Field lighting differs at every venue. Re-check exposure on the practice field (section 6, step 6).
 
@@ -310,7 +309,7 @@ The Mirrored OpModes are unchanged but do not end in the correct LOADING ZONE (s
 | | `MAX_AIM_MOVE_IN` / `MAX_AIM_TURN_DEG` | 18 / 30 | Ignore corrections larger than this (bad readings) |
 | | `AIM_SPEED` | 20 in/s | Speed of Autonomous aim moves |
 | | `LAUNCH_WHEN_UNKNOWN` | true | Without vision, launch anyway (the pre-vision behaviour) |
-| `auto/Scenario2Auto.java` | `LAUNCH_EARLY_WHEN_UP` / `MAX_EXTRA_WAIT_SECONDS` | true / 3 | Launch as soon as the partner's TIP makes our CELL UP |
+| `auto/Scenario2Auto.java` | `MAX_WAIT_FOR_UP_SECONDS` | 15 | Longest wait (from START) for the partner's TIP to make our CELL UP before moving on |
 | `auto/Scenario3Auto.java` | `REROUTE_TO_START_CELL` / `REROUTE_DEADLINE_SECONDS` / `PARK_DEADLINE_SECONDS` | true / 20 / 25 | Fallback when the far CELL is DOWN |
 
 ## 9. Troubleshooting
